@@ -1,0 +1,7 @@
+0:00.0 – 0:42.4  Escena1a  1a. El problema y cómo lo planteamos
+0:42.4 – 1:53.1  Escena1b  1b. K-Means
+1:53.1 – 2:29.9  Escena2a  2a. Cómo evaluamos sin engañarnos
+2:29.9 – 3:25.1  Escena2b  2b. Árbol de decisión
+3:25.1 – 4:25.4  Escena3   3. Random Forest
+4:25.4 – 4:48.6  Escena4   4. Comparación y cierre
+Total: 4:48.6

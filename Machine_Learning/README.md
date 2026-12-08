@@ -19,6 +19,7 @@ src/02_analisis.py          preparación, las 3 técnicas, métricas y figuras
 resultados/                 tablas CSV, métricas, reglas del árbol, salida de consola
 informe/informe.tex         informe IEEE doble columna (figuras en informe/figuras/)
 GUION_VIDEO.md              guion de 6 minutos repartido por integrante
+video/                      animaciones Manim del video, sincronizadas con el guion
 anterior_2017_2019/         primera versión (víctimas vs. solo daños, 2017–2019)
 ```
 
@@ -33,3 +34,12 @@ python3 -m venv .venv
 ## Compilar el informe
 Subir la carpeta `informe/` a Overleaf (compilador pdfLaTeX) o, con TeX Live instalado:
 `cd informe && pdflatex informe.tex && pdflatex informe.tex`.
+
+## Animaciones del video
+```bash
+.venv/bin/pip install manim                    # requiere cairo, pango y ffmpeg del sistema
+.venv/bin/python video/tiempos.py              # duración de cada bloque/párrafo del guion
+.venv/bin/python video/extraer_datos.py        # datos del proyecto -> video/datos_video.json
+.venv/bin/python video/render.py --borrador    # 480p rápido para revisar
+.venv/bin/python video/render.py               # 1080p -> video/salida/video_completo.mp4
+```

@@ -2,13 +2,14 @@
 Renderiza las escenas en paralelo, comprueba su duracion contra la narracion y las une.
 
 Uso:  .venv/bin/python video/render.py            # 1080p, 30 fps (final)
-      .venv/bin/python video/render.py --borrador # 480p, 15 fps (rapido, para revisar)
+      .venv/bin/python video/render.py --borrador # 480p, 15 fps, con el contorno de la camara
       .venv/bin/python video/render.py Escena1b   # solo algunas escenas
 
 Salida: video/salida/<Escena>.mp4, video/salida/video_completo.mp4 y
         video/salida/tiempos.txt (inicio de cada bloque en el video completo).
 """
 import json
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +31,8 @@ calidad = ["-ql", "--fps", "15"] if BORRADOR else ["-r", "1920,1080", "--fps", "
 def render(escena):
     cmd = [sys.executable, "-m", "manim", "render", *calidad, "--disable_caching",
            "--media_dir", str(AQUI / "media" / escena), "-o", escena, str(AQUI / "escenas.py"), escena]
-    r = subprocess.run(cmd, cwd=AQUI, capture_output=True, text=True)
+    env = dict(os.environ, **({"VIDEO_CAMARA": "1"} if BORRADOR else {}))
+    r = subprocess.run(cmd, cwd=AQUI, capture_output=True, text=True, env=env)
     avisos = [l for l in (r.stdout + r.stderr).splitlines() if "AVISO" in l]
     if r.returncode != 0:
         return escena, None, (r.stderr or r.stdout)[-3000:]

@@ -16,6 +16,7 @@ Todos los datos salen de video/datos_video.json (video/extraer_datos.py).
 Render:  .venv/bin/python video/render.py      (todas las escenas + video completo)
 """
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -38,6 +39,11 @@ ROJO = "#e5484d"
 AMARILLO = "#f2c94c"
 CLUSTER = ["#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#b07aa1", "#edc948"]
 config.background_color = FONDO
+
+# Espacio libre abajo a la derecha para la camara de quien presenta (16:9, ~405x236 px en 1080p).
+# Ninguna animacion dibuja ahi; con VIDEO_CAMARA=1 (borradores) se dibuja su contorno.
+CAM_IZQ, CAM_ARR = 4.1, -2.25          # borde izquierdo y borde superior (unidades de Manim)
+CAM_ANCHO, CAM_ALTO = 7.11 - CAM_IZQ, CAM_ARR + 4.0
 Text.set_default(font="Sans", color=TXT)
 MarkupText.set_default(font="Sans", color=TXT)
 
@@ -118,7 +124,7 @@ def cercano(pts, cent):
 # ------------------------------------------------------------------ base
 class Bloque(Scene):
     """Escena dividida en momentos; cada momento dura lo que su parrafo de narracion."""
-    ID, QUIEN, TEMA = "", "", ""
+    ID, TEMA = "", ""
 
     def construct(self):
         self.dur = duraciones(self.ID)
@@ -136,22 +142,43 @@ class Bloque(Scene):
             self.barra.set_value(i + 1)
 
     def encabezado(self):
-        quien = T(self.QUIEN, 20, SUAVE)
-        tema = T(self.TEMA, 20, AZUL)
-        cab = VGroup(quien, T("·", 20, SUAVE), tema).arrange(RIGHT, buff=0.15)
-        cab.to_corner(UL, buff=0.3)
+        cab = T(self.TEMA, 20, AZUL).to_corner(UL, buff=0.3)
         self.barra = ValueTracker(0)
         n = len(self.dur)
-        fondo = Line(LEFT * 7.11, RIGHT * 7.11, color="#262b36", stroke_width=6).to_edge(DOWN, buff=0)
-        prog = always_redraw(lambda: Line(LEFT * 7.11, LEFT * 7.11 + RIGHT * 14.22 *
-                                          max(self.barra.get_value(), 0.001) / n,
-                                          color=AZUL, stroke_width=6).to_edge(DOWN, buff=0)
-                             .align_to(fondo, LEFT))
+        largo = CAM_IZQ - 0.15 + 7.11          # la barra termina antes del espacio de la camara
+        y = -4.0 + 0.03
+        fondo = Line([-7.11, y, 0], [-7.11 + largo, y, 0], color="#262b36", stroke_width=6)
+        prog = always_redraw(lambda: Line([-7.11, y, 0], [-7.11 + largo * max(self.barra.get_value(), 0.001) / n,
+                                                         y, 0], color=AZUL, stroke_width=6))
         self.add(cab, fondo, prog)
+        self.cam = Rectangle(width=CAM_ANCHO, height=CAM_ALTO, color=ROJO, stroke_width=2) \
+            .move_to([CAM_IZQ + CAM_ANCHO / 2, CAM_ARR - CAM_ALTO / 2, 0])
+        if os.environ.get("VIDEO_CAMARA"):
+            self.add(self.cam)
+        self.invasiones = set()
+
+    def revisar_camara(self):
+        """Avisa si algo visible entra en el espacio de la camara."""
+        for m in self.mobjects[3:]:
+            if m is self.cam:
+                continue
+            for h in m.get_family():
+                if not isinstance(h, VMobject) or not h.has_points() or (h.get_fill_opacity() < 0.05 and h.get_stroke_opacity() < 0.05):
+                    continue
+                if (h.get_right()[0] > CAM_IZQ + 0.02 and h.get_bottom()[1] < CAM_ARR - 0.02
+                        and h.get_left()[0] < 7.11 and h.get_top()[1] > -4.0):
+                    nombre = getattr(m, "text", None) or type(m).__name__
+                    clave = f"{nombre[:40]}"
+                    if clave not in self.invasiones:
+                        self.invasiones.add(clave)
+                        print(f"AVISO {self.ID} cámara: {clave} en x={h.get_right()[0]:.2f}, "
+                              f"y={h.get_bottom()[1]:.2f}")
+                    break
 
     def j(self, *anims, f=0.1, **kw):
         """play con duracion = fraccion f del momento actual."""
         self.play(*anims, run_time=max(f * self.T, 1 / config.frame_rate), **kw)
+        self.revisar_camara()
 
     def limpiar(self, f=0.04, *conservar):
         fuera = [m for m in self.mobjects if m not in conservar and m not in self.fijos()]
@@ -159,7 +186,7 @@ class Bloque(Scene):
             self.j(*[FadeOut(m) for m in fuera], f=f)
 
     def fijos(self):
-        return [m for m in self.mobjects[:3]]
+        return [m for m in self.mobjects[:3]] + [self.cam]   # titulo, barra de avance, camara
 
     def momentos(self):
         return []
@@ -167,7 +194,7 @@ class Bloque(Scene):
 
 # ================================================================== 1a
 class Escena1a(Bloque):
-    ID, QUIEN, TEMA = "1a", "Integrante 1", "Problema y enfoque"
+    ID, TEMA = "1a", "Problema y enfoque"
 
     def momentos(self):
         return [self.m_tablas, self.m_fuga, self.m_enfoque]
@@ -214,7 +241,7 @@ class Escena1a(Bloque):
             .align_to(fila_c, RIGHT)
         self.j(GrowArrow(fl), FadeIn(fila_c), Write(lbl), f=0.12)
         total = T(f"{num(f['siniestros'])} filas · {D['split']['n_variables']} variables",
-                  26).next_to(fila_c, DOWN, buff=0.4)
+                  26).next_to(fila_c, DOWN, buff=0.4).align_to(fila_c, LEFT)
         self.j(FadeIn(total, shift=UP * 0.2), f=0.06)
 
     def m_fuga(self):
@@ -237,7 +264,7 @@ class Escena1a(Bloque):
                              f'({num(D["fatales_total"])} casos, '
                              f'{pct(D["fatales_total"] / D["filas"]["siniestros"])})', 24, NARANJA),
                            T("Usarlo sería fuga de información.", 24, ROJO))
-                    .arrange(DOWN, buff=0.18), ROJO).next_to(items, DOWN, buff=0.6).shift(RIGHT * 1.5)
+                    .arrange(DOWN, buff=0.18), ROJO).next_to(items, DOWN, buff=0.6).set_x(-0.8)
         self.j(FadeIn(nota, shift=UP * 0.2), f=0.12)
 
     def m_enfoque(self):
@@ -265,7 +292,7 @@ class Escena1a(Bloque):
 
 # ================================================================== 1b
 class Escena1b(Bloque):
-    ID, QUIEN, TEMA = "1b", "Integrante 1", "Técnica 1: K-Means (agrupación)"
+    ID, TEMA = "1b", "Técnica 1: K-Means (agrupación)"
 
     def momentos(self):
         return [self.m_lloyd, self.m_decisiones, self.m_resultado]
@@ -328,7 +355,7 @@ class Escena1b(Bloque):
         barras = VGroup(*[Rectangle(width=0.32, height=(v - 30) * 0.35, fill_opacity=1,
                                     fill_color=VERDE if abs(v - min(ins)) < 1e-6 else SUAVE,
                                     stroke_width=0) for v in ins]).arrange(RIGHT, buff=0.08, aligned_edge=DOWN)
-        grupo = VGroup(lbl, barras).arrange(DOWN, buff=0.15, aligned_edge=LEFT).move_to([-1.0, -2.7, 0], aligned_edge=LEFT)
+        grupo = VGroup(lbl, barras).arrange(DOWN, buff=0.15, aligned_edge=LEFT).move_to([-1.0, -1.4, 0], aligned_edge=UL)
         self.j(FadeIn(grupo), f=0.06)
         self.inicios = grupo
         self.pasos = VGroup(ent, pasos, contador)
@@ -343,10 +370,11 @@ class Escena1b(Bloque):
 
         sel = D["seleccion_k"]
         ks = [r["k"] for r in sel]
-        sil = Ejes([1.5, 15.5, 1], [0.36, 0.47, 0.02], 5.6, 1.8, xt=[2, 4, 6, 8, 10, 12, 14],
+        sil = Ejes([1.5, 15.5, 1], [0.36, 0.47, 0.02], 4.4, 1.8, xt=[2, 4, 6, 8, 10, 12, 14],
                    yt=[0.38, 0.42, 0.46], fy=lambda v: num(v, 2), tam=16)
         sil_t = T("Silueta (más alto = grupos más separados)", 18, SUAVE)
-        sil_g = VGroup(sil_t, sil).arrange(DOWN, buff=0.1).next_to(dec, DOWN, buff=0.3).to_edge(RIGHT, buff=0.4)
+        sil_g = VGroup(sil_t, sil).arrange(DOWN, buff=0.1).next_to(dec, DOWN, buff=0.3)
+        sil_g.shift(RIGHT * (-1.3 - sil_g.get_left()[0]))
         curva = VMobject(color=AZUL, stroke_width=3).set_points_as_corners(
             [sil.p(r["k"], r["silueta"]) for r in sel])
         pts = VGroup(*[Dot(sil.p(r["k"], r["silueta"]), radius=0.045, color=AZUL) for r in sel])
@@ -364,19 +392,19 @@ class Escena1b(Bloque):
         self.j(FadeIn(ns), f=0.03)
         self.wait(0.12 * self.T)
 
-        raz = Ejes([1.5, 15.5, 1], [1.0, 2.3, 0.5], 5.6, 1.6, xt=[2, 4, 6, 8, 10, 12, 14], yt=[1.0, 1.5, 2.0],
+        raz = Ejes([1.5, 15.5, 1], [1.0, 2.3, 0.5], 4.4, 1.6, xt=[2, 4, 6, 8, 10, 12, 14], yt=[1.0, 1.5, 2.0],
                    fy=lambda v: num(v, 1) + "×", xl="k", tam=16)
         raz_t = T("Letalidad zona más letal ÷ menos letal", 18, SUAVE)
         raz_g = VGroup(raz_t, raz).arrange(DOWN, buff=0.1).next_to(sil_g, DOWN, buff=0.2).align_to(sil_g, LEFT)
-        barras = VGroup(*[Rectangle(width=0.22, height=max(raz.p(0, r["razon"])[1] - raz.p(0, 1.0)[1], 0.01),
+        barras = VGroup(*[Rectangle(width=0.18, height=max(raz.p(0, r["razon"])[1] - raz.p(0, 1.0)[1], 0.01),
                                     fill_color=AZUL if r["k"] != 6 else NARANJA, fill_opacity=1,
                                     stroke_width=0).move_to(raz.p(r["k"], 1.0), aligned_edge=DOWN)
                           for r in sel])
         self.j(FadeIn(raz_g), LaggedStart(*[GrowFromEdge(b, DOWN) for b in barras], lag_ratio=0.05), f=0.12)
         r6 = next(r for r in sel if r["k"] == 6)
         r5 = next(r for r in sel if r["k"] == 5)
-        salto = T(f"con k = 6 salta de {num(r5['razon'], 2)}× a {num(r6['razon'], 2)}×", 18, NARANJA) \
-            .next_to(raz_g, DOWN, buff=0.15)
+        salto = T(f"con k = 6 salta\nde {num(r5['razon'], 2)}× a {num(r6['razon'], 2)}×", 18, NARANJA) \
+            .next_to(raz_g, RIGHT, buff=0.25).align_to(raz_g, UP).shift(DOWN * 0.3)
         k6 = pts[4].copy().set_color(NARANJA).scale(1.8)
         k6l = T(f"k = 6: silueta {num(r6['silueta'], 2)}", 18, NARANJA).next_to(k6, UP, buff=0.15).shift(RIGHT * 0.6)
         self.j(FadeIn(salto), FadeIn(k6), FadeIn(k6l), f=0.08)
@@ -419,7 +447,7 @@ class Escena1b(Bloque):
 
 # ================================================================== 2a
 class Escena2a(Bloque):
-    ID, QUIEN, TEMA = "2a", "Integrante 2", "Validación y métricas"
+    ID, TEMA = "2a", "Validación y métricas"
 
     def momentos(self):
         return [self.m_tiempo, self.m_desbalance]
@@ -511,7 +539,7 @@ def hoja(letal, frac, tam=17):
 
 
 class Escena2b(Bloque):
-    ID, QUIEN, TEMA = "2b", "Integrante 2", "Técnica 2: Árbol de decisión"
+    ID, TEMA = "2b", "Técnica 2: Árbol de decisión"
 
     def momentos(self):
         return [self.m_gini, self.m_raiz, self.m_profundidad, self.m_reglas]
@@ -570,7 +598,7 @@ class Escena2b(Bloque):
         hn = hoja(let_no, sum(h["pct"] for h in resto), 22).next_to(no, DOWN, buff=0.4)
         self.j(FadeIn(hs), FadeIn(hn), f=0.15)
         prob = T("Probabilidad = proporción de fatales en la hoja (datos de prueba 2025–2026)", 20, SUAVE) \
-            .to_edge(DOWN, buff=0.7)
+            .move_to([0, -1.9, 0])
         self.j(FadeIn(prob), f=0.1)
 
     def m_profundidad(self):
@@ -622,10 +650,10 @@ class Escena2b(Bloque):
         self.j(*[m.animate.set_stroke(NARANJA, width=4) for m in (r[0], c[0], c1[0])],
                Indicate(c1, color=NARANJA, scale_factor=1.15), f=0.15)
         regla = M(f"Regla: <b>vehículo pesado y no es choque → {pct(a['pesado_no_choque']['letalidad'])}</b> "
-                  f"de letalidad (promedio {pct(a['promedio'])})", 20, NARANJA).to_edge(DOWN, buff=0.85)
+                  f"de letalidad (promedio {pct(a['promedio'])})", 20, NARANJA).to_corner(DL, buff=0.5).shift(UP * 0.45)
         self.j(FadeIn(regla), f=0.12)
         lim = T("Límite: inestable (pequeños cambios en los datos cambian el árbol); profundo = ilegible",
-                18, SUAVE).next_to(regla, DOWN, buff=0.15)
+                18, SUAVE).next_to(regla, DOWN, buff=0.15).align_to(regla, LEFT)
         self.j(FadeIn(lim), f=0.1)
 
 
@@ -640,7 +668,7 @@ def arbolito(color=VERDE, escala=1.0):
 
 
 class Escena3(Bloque):
-    ID, QUIEN, TEMA = "3", "Integrante 3", "Técnica 3: Random Forest"
+    ID, TEMA = "3", "Técnica 3: Random Forest"
 
     def momentos(self):
         return [self.m_bosque, self.m_parametros, self.m_roc, self.m_importancia]
@@ -679,7 +707,7 @@ class Escena3(Bloque):
         votos = VGroup(*[T(num(p, 2), 22, AMARILLO).next_to(a, DOWN, buff=0.2) for p, a in zip(ps, arboles)])
         self.j(FadeIn(votos), f=0.08)
         prom = caja(M(f"promedio = <b>{num(np.mean(ps), 2)}</b>\n→ riesgo del siniestro", 22, AMARILLO),
-                    AMARILLO).move_to([4.6, -1.6, 0])
+                    AMARILLO).move_to([4.6, -0.7, 0])
         nota = T("(valores ilustrativos)", 14, SUAVE).next_to(prom, DOWN, buff=0.1)
         self.j(*[Indicate(v, color=AMARILLO) for v in votos], FadeIn(prom, shift=RIGHT * 0.3),
                FadeIn(nota), f=0.1)
@@ -731,7 +759,7 @@ class Escena3(Bloque):
 
         top = D["metricas"]["Random Forest (200 arb.)"]["captura_top10"]
         e2 = Ejes([0, 3, 1], [0, 0.45, 0.1], 3.6, 3.4, yt=[0, 0.2, 0.4], fy=lambda v: pct(v, 0), tam=16)
-        e2.to_edge(RIGHT, buff=1.2).shift(DOWN * 0.3)
+        e2.move_to([4.4, 0.1, 0])
         b_az = Rectangle(width=0.8, height=e2.p(0, 0.1)[1] - e2.p(0, 0)[1], fill_color=SUAVE, fill_opacity=1,
                          stroke_width=0).move_to(e2.p(0.8, 0), aligned_edge=DOWN)
         b_rf = Rectangle(width=0.8, height=e2.p(0, top)[1] - e2.p(0, 0)[1], fill_color=AZUL, fill_opacity=1,
@@ -743,7 +771,7 @@ class Escena3(Bloque):
         tit = T("Muertes en el 10 % de casos\nmás riesgosos", 20).next_to(e2, UP, buff=0.3)
         self.j(FadeIn(e2), FadeIn(tit), GrowFromEdge(b_az, DOWN), GrowFromEdge(b_rf, DOWN), FadeIn(lbls), f=0.2)
         nota = M(f"No predice con certeza (faltan velocidad, casco…), pero <b>prioriza</b>: "
-                 f"{num(top / 0.1, 1)}× más que al azar", 20, AMARILLO).to_edge(DOWN, buff=0.45)
+                 f"{num(top / 0.1, 1)}× más que al azar", 18, AMARILLO).to_corner(DL, buff=0.45)
         self.j(FadeIn(nota), f=0.12)
 
     def m_importancia(self):
@@ -781,7 +809,7 @@ class Escena3(Bloque):
 
 # ================================================================== 4
 class Escena4(Bloque):
-    ID, QUIEN, TEMA = "4", "Los tres", "Comparación y cierre"
+    ID, TEMA = "4", "Comparación y cierre"
 
     def momentos(self):
         return [self.m_km, self.m_arbol, self.m_rf]
@@ -814,5 +842,5 @@ class Escena4(Bloque):
         self.j(FadeIn(T(f"AUC {num(m['auc_roc'], 3)} · top 10 % = {pct(m['captura_top10'])}", 18, SUAVE)
                       .next_to(c, DOWN, buff=0.25)), f=0.1)
         acc = VGroup(T("Control a la carga pesada", 24), T("Proteger al peatón en el sur", 24),
-                     T("Control en la madrugada", 24)).arrange(RIGHT, buff=0.8).to_edge(DOWN, buff=0.7)
+                     T("Control en la madrugada", 24)).arrange(RIGHT, buff=0.7).move_to([0, -1.9, 0])
         self.j(LaggedStart(*[FadeIn(x, shift=UP * 0.2) for x in acc], lag_ratio=0.4), f=0.35)

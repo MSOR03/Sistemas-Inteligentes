@@ -21,10 +21,12 @@ resolver el problema. Por eso, cada bloque sigue el mismo orden:
 Cada párrafo de narración tiene su propio momento en la animación, que dura lo mismo que
 decirlo a ≈150 palabras/min. Total 4:48, lo que deja ≈1 min de margen para pausas. Para grabar:
 reproducir `video/salida/video_completo.mp4` (o el bloque de cada integrante) y hablar encima.
-La barra azul inferior marca el avance de los párrafos. Si alguien habla más lento, se puede
+La barra azul inferior marca el avance de los párrafos. Las animaciones no muestran
+quién habla y dejan libre la **esquina inferior derecha** (≈405×236 px en 1080p, 16:9) para la
+cámara de quien presenta. Si alguien habla más lento, se puede
 pausar en el cambio de párrafo. Los tiempos exactos están en `video/salida/tiempos.txt`.
 
-**Formato sugerido:** la cámara de quien habla en una esquina y, en pantalla, **diagramas simples
+**Formato sugerido:** la cámara de quien habla en la esquina inferior derecha y, en pantalla, **diagramas simples
 o el fragmento de código** (`src/02_analisis.py`) de la decisión que se explica. Las figuras del
 informe solo como apoyo y por pocos segundos. **No leer el texto: hablar con las propias palabras.**
 El texto de abajo es una guía del contenido, medida a ≈150 palabras por minuto

@@ -1,0 +1,7 @@
+zona,siniestros,fatales,letalidad,pct_peaton,pct_pesado,pct_moto,pct_noche,localidad,lat,lon
+1,9153,554,0.0605,0.3098,0.0548,0.6509,0.3214,"Rafael Uribe Uribe, Usme",4.5509,-74.1192
+2,9447,469,0.0496,0.1857,0.092,0.6373,0.3328,"Engativa, Fontibon",4.684,-74.1223
+3,7251,349,0.0481,0.2216,0.0461,0.614,0.3095,"Suba, Usaquen",4.7398,-74.0678
+4,13260,608,0.0459,0.2206,0.0498,0.6763,0.3213,"Puente Aranda, Los Martires",4.608,-74.0952
+5,13893,621,0.0447,0.2421,0.0634,0.6511,0.3351,"Kennedy, Bosa",4.6169,-74.1643
+6,6778,232,0.0342,0.186,0.0382,0.6197,0.2836,"Barrios Unidos, Chapinero",4.6675,-74.0658

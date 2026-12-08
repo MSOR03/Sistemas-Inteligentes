@@ -1,0 +1,7 @@
+zona,siniestros,pct_victimas,pct_muertos,pct_moto,pct_atropello,pct_noche,localidad,lat,lon
+1,24232,0.4969,0.028,0.3278,0.1787,0.3035,"Ciudad Bolivar, Rafael Uribe Uribe",4.559,-74.1194
+2,35581,0.4505,0.0196,0.2937,0.1363,0.3124,"Kennedy, Bosa",4.618,-74.1596
+3,38660,0.3445,0.015,0.2634,0.0984,0.2228,"Puente Aranda, Teusaquillo",4.6185,-74.0918
+4,26524,0.2997,0.0117,0.2111,0.0834,0.253,"Suba, Usaquen",4.7415,-74.0615
+5,36523,0.2914,0.0135,0.2156,0.0742,0.2636,"Engativa, Fontibon",4.683,-74.121
+6,34660,0.2321,0.0085,0.1951,0.0568,0.2132,"Chapinero, Barrios Unidos",4.6766,-74.061

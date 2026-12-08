@@ -1,0 +1,420 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{figuras/}}
+
+\begin{document}
+
+\title{Gravedad y zonas críticas de los siniestros viales en Bogotá (2017--2019):
+comparación de K-Means, Árbol de Decisión y Random Forest}
+
+% TODO: reemplazar por los nombres reales del equipo
+\author{
+\IEEEauthorblockN{Integrante 1, Integrante 2, Integrante 3}
+\IEEEauthorblockA{Sistemas Inteligentes -- Ingeniería de Sistemas\\
+Universidad\\
+Bogotá, Colombia}
+}
+
+\maketitle
+
+\begin{abstract}
+Se analizan 196\,180 siniestros viales ocurridos en Bogotá entre 2017 y 2019,
+registrados por la Secretaría Distrital de Movilidad, para responder dos
+preguntas: ¿dónde se concentran los siniestros más graves? y ¿qué
+características determinan que un siniestro deje víctimas (heridos o muertos)
+y no solo daños materiales? Se aplicaron tres técnicas de aprendizaje
+maquinal: K-Means (agrupación) sobre las coordenadas del siniestro, y Árbol de
+Decisión y Random Forest (clasificación) para predecir la presencia de
+víctimas. Con validación temporal (entrenamiento 2017--2018, prueba 2019),
+el Árbol de Decisión alcanza una exactitud de 88,6\,\% y el Random Forest un
+AUC de 0,942, frente a una línea base de 63,2\,\%. El hallazgo principal es
+que la gravedad depende sobre todo de la \emph{vulnerabilidad del actor vial}:
+un choque solo entre automotores deja víctimas el 6\,\% de las veces, pero si
+hay una motocicleta o una bicicleta la proporción sube al 68\,\% y 86\,\%. K-Means
+identifica seis zonas; la del sur (Ciudad Bolívar y Rafael Uribe Uribe)
+duplica la tasa de víctimas de la zona de Chapinero.
+\end{abstract}
+
+\begin{IEEEkeywords}
+siniestralidad vial, K-Means, árbol de decisión, Random Forest, Bogotá,
+aprendizaje automático
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introducción}
+%=====================================================================
+Los siniestros viales son una de las principales causas de muerte evitable en
+el mundo; la Organización Mundial de la Salud estima cerca de 1,19 millones de
+muertes al año \cite{who2023}. En Bogotá se registran alrededor de 65\,000
+siniestros por año, y entre 2017 y 2019 más de 3\,000 de ellos dejaron al menos
+un muerto. Conocer \emph{dónde} y \emph{bajo qué condiciones} un siniestro se
+vuelve grave permite enfocar controles, infraestructura y campañas.
+
+Este trabajo aplica tres técnicas de aprendizaje maquinal a los datos abiertos
+de la Secretaría Distrital de Movilidad (SDM) \cite{sdm}:
+\begin{enumerate}
+\item \textbf{K-Means} (agrupación no supervisada), para dividir la ciudad en
+zonas según la ubicación de los siniestros y comparar su gravedad.
+\item \textbf{Árbol de Decisión} (clasificación supervisada), para obtener
+reglas legibles que expliquen cuándo un siniestro deja víctimas.
+\item \textbf{Random Forest} (clasificación supervisada), un conjunto de
+árboles que busca mayor capacidad predictiva y mide la importancia de cada
+variable.
+\end{enumerate}
+Las tres técnicas se comparan por el conocimiento que aportan, su desempeño,
+su facilidad de interpretación y su costo computacional.
+
+%=====================================================================
+\section{Conjunto de datos}
+%=====================================================================
+\subsection{Fuente y alcance}
+Se usó la base \emph{Siniestralidad\_BD} del portal de datos abiertos de la
+SDM \cite{sdm}, publicada como servicio ArcGIS. Contiene 908\,043 siniestros
+(2007--2026) en la tabla \texttt{ACCIDENTE} y 2,8 millones de registros de
+vehículos involucrados en la tabla \texttt{VM\_ACC\_VEHICULO}, unidas por el
+número de formulario del informe policial.
+
+El estudio se limitó a \textbf{2017--2019} por dos razones observadas en los
+datos: (i)~en 2020--2021 la pandemia redujo el tráfico de forma atípica, y
+(ii)~desde 2023 los registros ``solo daños'' caen más de 90\,\% (de
+$\approx$12\,500 en 2022 a $\approx$1\,100 en 2023), lo que indica un cambio en
+el procedimiento de reporte que sesgaría la variable objetivo. El periodo
+elegido tiene \textbf{196\,180 siniestros} (64\,619, 66\,534 y 65\,027 por
+año) y 371\,906 vehículos asociados, por encima del mínimo de 50\,000 registros.
+
+\subsection{Variable objetivo y variables de entrada}
+La variable \texttt{GRAVEDAD} tiene tres valores: solo daños (128\,155;
+65,3\,\%), con heridos (64\,970; 33,1\,\%) y con muertos (3\,055; 1,6\,\%). Se
+definió el objetivo binario \textbf{víctimas} $=1$ si el siniestro tuvo
+heridos o muertos (34,7\,\%). Las variables de entrada (44 tras codificación
+\emph{one-hot}) son:
+\begin{itemize}
+\item \textbf{Tiempo:} hora, día de la semana, fin de semana, noche (19--5\,h).
+\item \textbf{Lugar:} localidad (19), vía principal (sí/no) y zona K-Means.
+\item \textbf{Tipo de siniestro:} choque, atropello, volcamiento, caída de
+ocupante, otro.
+\item \textbf{Vehículos (tabla relacionada):} número de vehículos y presencia de
+motocicleta, bicicleta, transporte público (bus, buseta, microbús) o vehículo
+pesado (camión, tractocamión, volqueta).
+\end{itemize}
+No se usaron variables posteriores al hecho (p.\,ej., número de heridos) para
+evitar fuga de información.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_tasa_hora}
+\caption{Porcentaje de siniestros con víctimas por hora (2017--2019). De noche
+y en la madrugada los siniestros son más graves que en horas laborales.}
+\label{fig:hora}
+\end{figure}
+
+\subsection{Análisis exploratorio}
+La Fig.~\ref{fig:hora} muestra que la gravedad cambia con la hora: entre las
+19 y las 5\,h el 39,4\,\% de los siniestros deja víctimas, frente al 33,0\,\%
+en el día. Las diferencias por tipo de vehículo son mucho mayores: la tasa de
+víctimas es 72,8\,\% cuando interviene una motocicleta (22,1\,\% sin ella) y
+89,3\,\% cuando interviene una bicicleta. El fin de semana casi no cambia la
+tasa (35,3\,\% vs. 34,5\,\%).
+
+%=====================================================================
+\section{Metodología}
+%=====================================================================
+Todo el análisis se hizo en Python con \texttt{pandas} y
+\texttt{scikit-learn} \cite{sklearn}. El código es reproducible con una
+semilla fija (42).
+
+\subsection{Validación temporal}
+Los modelos se entrenan con 2017--2018 (131\,153 siniestros) y se evalúan con
+2019 (65\,027). Así se simula su uso real: aprender del pasado y predecir el
+año siguiente. Como la clase ``víctimas'' es minoritaria, los clasificadores
+usan \texttt{class\_weight="balanced"}, que da más peso a los errores sobre
+esa clase. La línea base es predecir siempre ``solo daños'' (exactitud 63,2\,\%).
+
+Métricas: exactitud, precisión, sensibilidad (\emph{recall}), F1 de la clase
+víctimas y AUC-ROC. La sensibilidad es la más relevante: mide qué fracción de
+los siniestros con víctimas detecta el modelo.
+
+\subsection{Técnica 1: K-Means}
+K-Means \cite{lloyd} agrupa $n$ puntos en $k$ grupos minimizando la suma de
+distancias al cuadrado de cada punto al centroide de su grupo (inercia):
+\begin{equation}
+J=\sum_{j=1}^{k}\sum_{x_i\in C_j}\lVert x_i-\mu_j\rVert^2 .
+\end{equation}
+Se aplicó a la latitud y longitud de los siniestros de entrenamiento. Para
+elegir $k$ se probaron valores de 2 a 15 con el método del codo y el
+coeficiente de silueta \cite{silhouette} (Fig.~\ref{fig:codo}). Con $k=2$ y
+$k=3$ la ciudad solo se divide en norte y sur, así que se eligió el $k\geq4$
+con mayor silueta: $\mathbf{k=6}$ (silueta 0,393), que además coincide con el
+codo de la inercia. Cada zona se caracterizó luego con su tasa de víctimas,
+muertos, presencia de motos y atropellos.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_codo_silueta}
+\caption{Selección de $k$ para K-Means: inercia (izq.) y silueta (der.). La
+línea punteada marca $k=6$.}
+\label{fig:codo}
+\end{figure}
+
+\subsection{Técnica 2: Árbol de Decisión}
+Un árbol de decisión (CART \cite{cart}) divide los datos con preguntas del
+tipo ``¿variable $\leq$ umbral?'', escogiendo en cada nodo la pregunta que más
+reduce la impureza de Gini $G=1-\sum_c p_c^2$. La profundidad se eligió
+entrenando con 2017 y validando con 2018: el F1 sube de 0,786 (profundidad 2)
+a 0,846 (profundidad 3) y no mejora después, por lo que se reportan dos
+versiones: profundidad 3 (máxima interpretabilidad) y 5 (la de mayor F1 de
+validación). Se exigió un mínimo de 50 siniestros por hoja.
+
+\subsection{Técnica 3: Random Forest}
+Random Forest \cite{breiman} entrena muchos árboles, cada uno sobre una
+muestra aleatoria (\emph{bootstrap}) de los datos y considerando en cada nodo
+un subconjunto aleatorio de variables; la predicción final es el voto
+promedio. Esto reduce la varianza de un árbol individual. Se usaron 200
+árboles, profundidad máxima 15 y 20 siniestros mínimos por hoja. La
+importancia de cada variable se mide como la reducción total de impureza que
+produce en el bosque.
+
+%=====================================================================
+\section{Resultados}
+%=====================================================================
+\subsection{K-Means: zonas críticas}
+La Tabla~\ref{tab:zonas} y la Fig.~\ref{fig:mapa} muestran las seis zonas,
+numeradas de la más grave a la menos grave. Hay un claro gradiente
+\textbf{sur--norte}: en la Zona~1 (Ciudad Bolívar, Rafael Uribe Uribe) el
+49,7\,\% de los siniestros deja víctimas y el 2,8\,\% deja muertos, mientras
+que en la Zona~6 (Chapinero, Barrios Unidos) las cifras son 23,2\,\% y
+0,85\,\%: \textbf{el doble de víctimas y más del triple de muertos} por
+siniestro. Las zonas más graves también tienen más motos (32,8\,\% vs.
+19,5\,\%), más atropellos (17,9\,\% vs. 5,7\,\%) y más siniestros nocturnos.
+Esto anticipa lo que confirman los clasificadores: la zona importa sobre
+todo porque cambia la mezcla de actores viales.
+
+\begin{table}[!t]
+\centering
+\caption{Perfil de las zonas encontradas por K-Means ($k=6$)}
+\label{tab:zonas}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}clrrrr@{}}
+\toprule
+Zona & Localidades principales & Siniestros & \% víct. & \% muert. & \% moto\\
+\midrule
+1 & C. Bolívar, R. Uribe & 24\,232 & 49,7 & 2,80 & 32,8\\
+2 & Kennedy, Bosa        & 35\,581 & 45,1 & 1,96 & 29,4\\
+3 & P. Aranda, Teusaquillo& 38\,660 & 34,5 & 1,50 & 26,3\\
+4 & Suba, Usaquén        & 26\,524 & 30,0 & 1,17 & 21,1\\
+5 & Engativá, Fontibón   & 36\,523 & 29,1 & 1,35 & 21,6\\
+6 & Chapinero, B. Unidos & 34\,660 & 23,2 & 0,85 & 19,5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig3_mapa_zonas}
+\caption{Siniestros 2017--2019 (muestra de 40\,000) coloreados según la tasa
+de víctimas de su zona K-Means. Cada etiqueta está en el centroide.}
+\label{fig:mapa}
+\end{figure}
+
+\subsection{Árbol de Decisión: reglas}
+El árbol de profundidad 3 se resume en cuatro reglas (Fig.~\ref{fig:arbol}),
+con las tasas reales de víctimas medidas en 2019:
+\begin{itemize}
+\item Si \textbf{no es un choque} (atropello, volcamiento, caída de ocupante):
+víctimas en el 97,1\,\% de los casos.
+\item Si es un choque \textbf{con motocicleta}: 67,7\,\%.
+\item Si es un choque \textbf{con bicicleta} (sin moto): 86,1\,\%.
+\item Si es un choque \textbf{solo entre automotores}: 6,0\,\%. Este grupo
+reúne el 58,8\,\% de todos los siniestros.
+\end{itemize}
+Con solo estas preguntas, el árbol logra 88,6\,\% de exactitud y detecta el
+90,5\,\% de los siniestros con víctimas (Tabla~\ref{tab:comp}).
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=4mm and 3mm,
+  q/.style={draw, rounded corners, fill=gray!8, align=center, inner sep=3pt},
+  hv/.style={draw, rounded corners, fill=blue!12, align=center, inner sep=3pt},
+  hd/.style={draw, rounded corners, fill=white, align=center, inner sep=3pt},
+  e/.style={-{Stealth[length=4pt]}}, lab/.style={font=\tiny, fill=white, inner sep=1pt}]
+\node[q] (r) at (0,0) {¿Es un choque?};
+\node[hv] (nc) at (-2.4,-1.15) {\textbf{Víctimas}\\97,1\,\% (15,2\,\% de casos)};
+\node[q] (m) at (1.6,-1.15) {¿Hay motocicleta?};
+\node[q] (b) at (0.3,-2.3) {¿Hay bicicleta?};
+\node[hv] (cm) at (2.85,-2.3) {\textbf{Víctimas}\\67,7\,\% (20,8\,\%)};
+\node[hd] (ca) at (-1.25,-3.45) {\textbf{Solo daños}\\víctimas 6,0\,\% (58,8\,\%)};
+\node[hv] (cb) at (1.65,-3.45) {\textbf{Víctimas}\\86,1\,\% (5,2\,\%)};
+\draw[e] (r) -- node[lab]{No} (nc);
+\draw[e] (r) -- node[lab]{Sí} (m);
+\draw[e] (m) -- node[lab]{Sí} (cm);
+\draw[e] (m) -- node[lab]{No} (b);
+\draw[e] (b) -- node[lab]{Sí} (cb);
+\draw[e] (b) -- node[lab]{No} (ca);
+\end{tikzpicture}
+\caption{Reglas principales del árbol de decisión. Se indica el \% real de
+siniestros con víctimas en cada hoja y la fracción del total (datos 2019).}
+\label{fig:arbol}
+\end{figure}
+
+\subsection{Random Forest: importancia de variables}
+El Random Forest confirma el patrón (Fig.~\ref{fig:imp}): presencia de
+motocicleta (32,1\,\%), clase choque (17,9\,\%), presencia de bicicleta
+(15,9\,\%), número de vehículos (13,6\,\%) y atropello (9,4\,\%) suman casi el
+89\,\% de la importancia. La hora (1,3\,\%) y la zona K-Means más grave
+(0,7\,\%) aportan poco \emph{una vez conocidos los vehículos}, lo que indica
+que el efecto de la zona y de la noche se explica en buena parte por qué
+actores circulan allí y a esa hora.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_importancia_rf}
+\caption{Las 10 variables más importantes según el Random Forest.}
+\label{fig:imp}
+\end{figure}
+
+\subsection{Comparación de los clasificadores}
+La Tabla~\ref{tab:comp} y la Fig.~\ref{fig:roc} resumen el desempeño en 2019.
+Con el umbral de 0,5, árbol y bosque son prácticamente iguales (F1 0,854 vs.
+0,853), porque las cuatro reglas del árbol ya capturan casi toda la
+información. El Random Forest ordena mejor los casos por riesgo (AUC 0,942
+vs. 0,930), pero tarda unas 30 veces más en entrenar.
+
+Para comprobar si el bosque aporta algo cuando el problema es más difícil, se
+repitió el experimento \textbf{solo con choques} (86\,\% de los datos), donde
+la clase de siniestro ya no delata la gravedad (línea base 74,0\,\%). Allí sí
+se separan: el Random Forest obtiene exactitud 86,7\,\%, F1 0,769 y AUC 0,906,
+contra 85,4\,\%, 0,755 y 0,881 del árbol de profundidad 3. El bosque gana
+cuando hay interacciones más finas (hora, localidad, tipo de vía) que un árbol
+pequeño no alcanza a representar.
+
+\begin{table}[!t]
+\centering
+\caption{Desempeño en el conjunto de prueba (año 2019)}
+\label{tab:comp}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Modelo & Exact. & Prec. & Sens. & F1 & AUC & $t$ (s)\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Todos los siniestros (65\,027)}}\\
+Línea base       & 0,632 & -- & 0,000 & -- & 0,500 & --\\
+Árbol (prof. 3)  & 0,886 & 0,809 & 0,905 & 0,854 & 0,920 & 0,1\\
+Árbol (prof. 5)  & 0,886 & 0,809 & 0,904 & 0,854 & 0,930 & 0,2\\
+Random Forest    & 0,885 & 0,807 & 0,905 & 0,853 & \textbf{0,942} & 5,1\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Solo choques (escenario difícil)}}\\
+Línea base       & 0,740 & -- & 0,000 & -- & 0,500 & --\\
+Árbol (prof. 3)  & 0,854 & 0,672 & 0,861 & 0,755 & 0,881 & --\\
+Árbol (prof. 5)  & 0,859 & 0,683 & 0,859 & 0,761 & 0,893 & --\\
+Random Forest    & \textbf{0,867} & \textbf{0,703} & 0,850 & \textbf{0,769} & \textbf{0,906} & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig6_roc}
+\caption{Curvas ROC en 2019 (todos los siniestros).}
+\label{fig:roc}
+\end{figure}
+
+%=====================================================================
+\section{Discusión: comparación de las tres técnicas}
+%=====================================================================
+La Tabla~\ref{tab:tecnicas} compara las técnicas en conjunto. No compiten
+entre sí: cada una responde una pregunta distinta.
+
+\begin{table}[!t]
+\centering
+\caption{Comparación cualitativa de las tres técnicas}
+\label{tab:tecnicas}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{1.45cm}p{1.95cm}p{1.95cm}p{1.95cm}@{}}
+\toprule
+ & K-Means & Árbol de decisión & Random Forest\\
+\midrule
+Tipo & No supervisado & Supervisado & Supervisado (conjunto)\\
+Pregunta & ¿Dónde se agrupan y qué tan graves son? & ¿Qué reglas explican la gravedad? & ¿Qué tan bien se predice y qué pesa más?\\
+Resultado & 6 zonas; silueta 0,39 & Exact. 0,886; AUC 0,930 & Exact. 0,885; AUC 0,942\\
+Interpretación & Alta (mapa) & Muy alta (4 reglas) & Media (importancias)\\
+Entrenamiento & 1,1\,s & 0,2\,s & 5,1\,s\\
+Limitación & Exige elegir $k$; solo forma regiones ``redondas'' & Inestable; árboles grandes se vuelven ilegibles & Caja negra; más costoso\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{K-Means} aporta la dimensión espacial: identifica dónde hay que
+priorizar (sur de la ciudad) sin necesitar etiquetas, y su resultado se
+explica con un mapa. Su limitación es que la silueta es moderada (0,39), ya
+que los siniestros cubren la ciudad de forma continua y no hay grupos
+naturalmente separados; las zonas son una partición útil, no grupos
+``reales''.
+
+El \textbf{Árbol de Decisión} es la técnica que más conocimiento comunicable
+produce: cuatro reglas explican el 88,6\,\% de los casos. Para una entidad
+pública esto es valioso porque se traduce directamente en política (proteger
+a motociclistas, ciclistas y peatones).
+
+El \textbf{Random Forest} es la opción para predecir con la mayor precisión
+posible, sobre todo en el escenario difícil, y su ranking de importancias
+valida que las reglas del árbol no son casualidad. A cambio, pierde
+interpretabilidad y es unas 30 veces más lento de entrenar.
+
+Las técnicas se complementan: la zona K-Means se usó como variable de los
+clasificadores, y estos mostraron que la mayor gravedad del sur se explica
+sobre todo por la mayor presencia de motos y peatones.
+
+\textbf{Limitaciones.} Los datos dependen del informe policial, por lo que
+puede haber subregistro de siniestros leves. No se incluyeron variables como
+el clima, la velocidad o el estado de la vía. La relación encontrada es de
+asociación, no de causalidad.
+
+%=====================================================================
+\section{Conclusiones}
+%=====================================================================
+\begin{itemize}
+\item En Bogotá (2017--2019), la gravedad de un siniestro depende ante todo
+de la vulnerabilidad de quienes intervienen: un choque solo entre
+automotores deja víctimas el 6\,\% de las veces; con moto, el 68\,\%; con
+bicicleta, el 86\,\%; un atropello, casi siempre.
+\item K-Means encontró un gradiente sur--norte: la zona de Ciudad Bolívar y
+Rafael Uribe Uribe tiene el doble de siniestros con víctimas y más del triple
+de muertos por siniestro que la de Chapinero.
+\item Un árbol de decisión de solo tres niveles predice la presencia de
+víctimas con 88,6\,\% de exactitud (línea base 63,2\,\%), igual que un Random
+Forest de 200 árboles; el bosque solo saca ventaja en el escenario difícil
+(solo choques, AUC 0,906 vs. 0,881).
+\item Para comunicar hallazgos conviene el árbol; para priorizar casos por
+riesgo, el Random Forest; para decidir \emph{dónde} intervenir, K-Means.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{who2023} World Health Organization, \emph{Global Status Report on
+Road Safety 2023}. Geneva: WHO, 2023.
+\bibitem{sdm} Secretaría Distrital de Movilidad de Bogotá, ``Siniestralidad\_BD
+(Accidentalidad Análisis),'' Datos Abiertos SDM, 2026. [En línea]. Disponible:
+\url{https://datos.movilidadbogota.gov.co}
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning
+in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{lloyd} S. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE
+Trans. Inf. Theory}, vol. 28, no. 2, pp. 129--137, 1982.
+\bibitem{silhouette} P. J. Rousseeuw, ``Silhouettes: A graphical aid to the
+interpretation and validation of cluster analysis,'' \emph{J. Comput. Appl.
+Math.}, vol. 20, pp. 53--65, 1987.
+\bibitem{cart} L. Breiman, J. Friedman, R. Olshen y C. Stone,
+\emph{Classification and Regression Trees}. Belmont, CA: Wadsworth, 1984.
+\bibitem{breiman} L. Breiman, ``Random forests,'' \emph{Mach. Learn.},
+vol. 45, no. 1, pp. 5--32, 2001.
+\end{thebibliography}
+
+\end{document}

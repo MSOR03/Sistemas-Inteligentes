@@ -1,0 +1,11 @@
+,pct_casos,letalidad_si,letalidad_no,razon
+noche,0.3206,0.0689,0.0373,1.8486
+fin_de_semana,0.2684,0.0532,0.0452,1.1765
+via_principal,0.4566,0.0544,0.0415,1.3109
+hay_moto,0.6464,0.0494,0.0437,1.13
+hay_bicicleta,0.156,0.0416,0.0485,0.8588
+hay_transporte_publico,0.1771,0.0438,0.0482,0.9098
+hay_vehiculo_pesado,0.0586,0.1672,0.0399,4.1873
+hay_peaton,0.23,0.0821,0.037,2.2155
+hay_adulto_mayor,0.2094,0.0657,0.0425,1.5455
+hay_menor,0.1007,0.0266,0.0497,0.5347

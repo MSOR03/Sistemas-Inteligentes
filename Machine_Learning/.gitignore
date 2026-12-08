@@ -1,0 +1,7 @@
+.venv/
+data/
+__pycache__/
+*.aux
+*.log
+*.out
+anterior_2017_2019/*.csv

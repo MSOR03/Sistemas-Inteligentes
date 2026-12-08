@@ -1,0 +1,22 @@
+|--- hay_vehiculo_pesado <= 0.50
+|   |--- n_vehiculos <= 1.50
+|   |   |--- clase_CAIDA DE OCUPANTE <= 0.50
+|   |   |   |--- weights: [5073.06, 9550.08] class: 1
+|   |   |--- clase_CAIDA DE OCUPANTE >  0.50
+|   |   |   |--- weights: [1152.54, 151.22] class: 0
+|   |--- n_vehiculos >  1.50
+|   |   |--- hay_transporte_publico <= 0.50
+|   |   |   |--- weights: [10471.09, 3827.01] class: 0
+|   |   |--- hay_transporte_publico >  0.50
+|   |   |   |--- weights: [1765.38, 1954.22] class: 1
+|--- hay_vehiculo_pesado >  0.50
+|   |--- clase_CHOQUE <= 0.50
+|   |   |--- via_principal <= 0.50
+|   |   |   |--- weights: [80.46, 465.29] class: 1
+|   |   |--- via_principal >  0.50
+|   |   |   |--- weights: [47.02, 581.61] class: 1
+|   |--- clase_CHOQUE >  0.50
+|   |   |--- hay_bicicleta <= 0.50
+|   |   |   |--- weights: [717.33, 2151.97] class: 1
+|   |   |--- hay_bicicleta >  0.50
+|   |   |   |--- weights: [130.61, 756.10] class: 1

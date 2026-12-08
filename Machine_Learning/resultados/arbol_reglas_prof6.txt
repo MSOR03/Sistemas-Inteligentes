@@ -1,0 +1,103 @@
+|--- hay_vehiculo_pesado <= 0.50
+|   |--- n_vehiculos <= 1.50
+|   |   |--- clase_CAIDA DE OCUPANTE <= 0.50
+|   |   |   |--- noche <= 0.50
+|   |   |   |   |--- hay_adulto_mayor <= 0.50
+|   |   |   |   |   |--- clase_CHOQUE <= 0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- clase_CHOQUE >  0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- hay_adulto_mayor >  0.50
+|   |   |   |   |   |--- hay_moto <= 0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- hay_moto >  0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- noche >  0.50
+|   |   |   |   |--- clase_CHOQUE <= 0.50
+|   |   |   |   |   |--- hay_menor <= 0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- hay_menor >  0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- clase_CHOQUE >  0.50
+|   |   |   |   |   |--- hay_moto <= 0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- hay_moto >  0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |--- clase_CAIDA DE OCUPANTE >  0.50
+|   |   |   |--- hay_transporte_publico <= 0.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- hay_transporte_publico >  0.50
+|   |   |   |   |--- zona_6 <= 0.50
+|   |   |   |   |   |--- loc_BOSA <= 0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- loc_BOSA >  0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- zona_6 >  0.50
+|   |   |   |   |   |--- dia_semana <= 2.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- dia_semana >  2.50
+|   |   |   |   |   |   |--- class: 0
+|   |--- n_vehiculos >  1.50
+|   |   |--- hay_transporte_publico <= 0.50
+|   |   |   |--- clase_CHOQUE <= 0.50
+|   |   |   |   |--- class: 1
+|   |   |   |--- clase_CHOQUE >  0.50
+|   |   |   |   |--- hora <= 5.50
+|   |   |   |   |   |--- loc_CIUDAD BOLIVAR <= 0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- loc_CIUDAD BOLIVAR >  0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- hora >  5.50
+|   |   |   |   |   |--- hora <= 21.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- hora >  21.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |--- hay_transporte_publico >  0.50
+|   |   |   |--- noche <= 0.50
+|   |   |   |   |--- hay_menor <= 0.50
+|   |   |   |   |   |--- zona_1 <= 0.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- zona_1 >  0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- hay_menor >  0.50
+|   |   |   |   |   |--- dia_semana <= 2.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- dia_semana >  2.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |--- noche >  0.50
+|   |   |   |   |--- hora <= 4.50
+|   |   |   |   |   |--- class: 1
+|   |   |   |   |--- hora >  4.50
+|   |   |   |   |   |--- hora <= 20.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- hora >  20.50
+|   |   |   |   |   |   |--- class: 1
+|--- hay_vehiculo_pesado >  0.50
+|   |--- clase_CHOQUE <= 0.50
+|   |   |--- via_principal <= 0.50
+|   |   |   |--- class: 1
+|   |   |--- via_principal >  0.50
+|   |   |   |--- class: 1
+|   |--- clase_CHOQUE >  0.50
+|   |   |--- hay_bicicleta <= 0.50
+|   |   |   |--- hay_moto <= 0.50
+|   |   |   |   |--- zona_5 <= 0.50
+|   |   |   |   |   |--- dia_semana <= 3.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- dia_semana >  3.50
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- zona_5 >  0.50
+|   |   |   |   |   |--- class: 0
+|   |   |   |--- hay_moto >  0.50
+|   |   |   |   |--- zona_1 <= 0.50
+|   |   |   |   |   |--- loc_KENNEDY <= 0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- loc_KENNEDY >  0.50
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- zona_1 >  0.50
+|   |   |   |   |   |--- class: 1
+|   |   |--- hay_bicicleta >  0.50
+|   |   |   |--- hora <= 10.50
+|   |   |   |   |--- class: 1
+|   |   |   |--- hora >  10.50
+|   |   |   |   |--- class: 1

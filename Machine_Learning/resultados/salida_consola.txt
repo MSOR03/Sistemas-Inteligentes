@@ -1,0 +1,109 @@
+Registros: 59782 | fatales: 2833 (4.74%)
+       size  sum      mean
+anio                      
+2022  12896  541  0.041951
+2023  13002  546  0.041994
+2024  12977  584  0.045003
+2025  11599  587  0.050608
+2026   9308  575  0.061775
+
+Letalidad por factor:
+                         pct_casos  letalidad_si  letalidad_no  razon
+noche                       0.321         0.069         0.037  1.849
+fin_de_semana               0.268         0.053         0.045  1.177
+via_principal               0.457         0.054         0.041  1.311
+hay_moto                    0.646         0.049         0.044  1.130
+hay_bicicleta               0.156         0.042         0.048  0.859
+hay_transporte_publico      0.177         0.044         0.048  0.910
+hay_vehiculo_pesado         0.059         0.167         0.040  4.187
+hay_peaton                  0.230         0.082         0.037  2.215
+hay_adulto_mayor            0.209         0.066         0.043  1.545
+hay_menor                   0.101         0.027         0.050  0.535
+                    size   mean
+CLASE_ACC                      
+ATROPELLO          13104  0.084
+CAIDA DE OCUPANTE   3449  0.008
+CHOQUE             40991  0.037
+INCENDIO               1  0.000
+OTRO                 560  0.018
+VOLCAMIENTO         1677  0.109
+
+Seleccion de k:
+  k  silueta  letal_min  letal_max  razon_max_min  zona_mas_pequena
+ 2    0.460      0.038      0.046          1.192             14542
+ 3    0.411      0.038      0.047          1.249             12064
+ 4    0.397      0.038      0.051          1.323              8363
+ 5    0.400      0.039      0.051          1.314              5887
+ 6    0.401      0.031      0.055          1.774              4385
+ 7    0.385      0.031      0.055          1.776              2825
+ 8    0.385      0.033      0.056          1.722              2767
+ 9    0.388      0.033      0.059          1.798              2313
+10    0.380      0.034      0.065          1.894              1781
+11    0.383      0.032      0.063          2.000              1991
+12    0.384      0.030      0.064          2.111              1477
+13    0.373      0.030      0.064          2.108              1449
+14    0.384      0.030      0.065          2.169              1377
+15    0.385      0.030      0.066          2.228              1355
+
+K-Means k=6 silueta=0.401
+       siniestros  fatales  letalidad  pct_peaton  pct_pesado  pct_moto  pct_noche                    localidad    lat     lon
+zona                                                                                                                         
+1           9153      554      0.061       0.310       0.055     0.651      0.321     Rafael Uribe Uribe, Usme  4.551 -74.119
+2           9447      469      0.050       0.186       0.092     0.637      0.333           Engativa, Fontibon  4.684 -74.122
+3           7251      349      0.048       0.222       0.046     0.614      0.309                Suba, Usaquen  4.740 -74.068
+4          13260      608      0.046       0.221       0.050     0.676      0.321  Puente Aranda, Los Martires  4.608 -74.095
+5          13893      621      0.045       0.242       0.063     0.651      0.335                Kennedy, Bosa  4.617 -74.164
+6           6778      232      0.034       0.186       0.038     0.620      0.284    Barrios Unidos, Chapinero  4.667 -74.066
+
+Entrenamiento: 38875 (1671 fatales)  Prueba: 20907 (1162 fatales)  Variables: 45
+Columnas por grupo: {'clase_': 6, 'loc_': 20, 'zona_': 6} numericas: 13
+
+AUC validacion arbol por profundidad: {2: 0.686, 3: 0.728, 4: 0.754, 5: 0.765, 6: 0.772, 8: 0.766, 10: 0.767, 12: 0.77}
+Arbol de decision (prof. 6) exactitud=0.765  exactitud_balanceada=0.716  precision=0.145  sensibilidad=0.661  f1=0.238  auc_roc=0.775  auc_pr=0.186  captura_top10=0.364  tiempo_s=0.055
+Arbol de decision (prof. 3) exactitud=0.614  exactitud_balanceada=0.699  precision=0.106  sensibilidad=0.795  f1=0.186  auc_roc=0.733  auc_pr=0.132  captura_top10=0.287
+
+Hojas arbol prof. 3 (prueba):
+           n  fatales  letalidad  pct_casos
+hoja                                      
+3      5604      557      0.099      0.268
+4      1204        9      0.007      0.058
+6     10956      229      0.021      0.524
+7      1845      121      0.066      0.088
+10       89       29      0.326      0.004
+11       76       33      0.434      0.004
+13      979      148      0.151      0.047
+14      154       36      0.234      0.007
+
+AUC validacion RF por profundidad: {6: 0.775, 10: 0.79, 14: 0.789, 20: 0.788}
+Random Forest (200 arb.)   exactitud=0.736  exactitud_balanceada=0.712  precision=0.134  sensibilidad=0.684  f1=0.224  auc_roc=0.789  auc_pr=0.193  captura_top10=0.366  tiempo_s=0.683
+
+Prueba por anio:
+                      modelo  anio     n  fatales  letalidad  sensibilidad  precision    f1  auc_roc  auc_pr  captura_top10
+Arbol de decision (prof. 3)  2025 11599      587      0.051         0.804      0.097 0.173    0.731   0.115          0.252
+Arbol de decision (prof. 3)  2026  9308      575      0.062         0.786      0.117 0.203    0.735   0.154          0.287
+Arbol de decision (prof. 6)  2025 11599      587      0.051         0.652      0.131 0.218    0.773   0.166          0.341
+Arbol de decision (prof. 6)  2026  9308      575      0.062         0.670      0.163 0.263    0.777   0.208          0.377
+   Random Forest (200 arb.)  2025 11599      587      0.051         0.697      0.124 0.210    0.792   0.180          0.366
+   Random Forest (200 arb.)  2026  9308      575      0.062         0.671      0.146 0.240    0.786   0.209          0.370
+
+Fecha min/max: 2022-01-01 2026-12-01
+anio  2025  2026
+mes             
+1      955   769
+2     1036   937
+3     1050  1091
+4     1002   883
+5      948   991
+6      797   839
+7      894   864
+8     1011   914
+9     1057   944
+10     991   797
+11     919   278
+12     939     1
+
+                            modelo  exactitud  exactitud_balanceada  precision  sensibilidad     f1  auc_roc  auc_pr  captura_top10  tiempo_s   vp    fp    fn     vn
+0  Linea base (siempre 'heridos')      0.944                 0.500      0.000         0.000  0.000    0.500   0.056          0.100     0.000    0     0  1162  19745
+1     Arbol de decision (prof. 3)      0.614                 0.699      0.106         0.795  0.186    0.733   0.132          0.287     0.000  924  7823   238  11922
+2     Arbol de decision (prof. 6)      0.765                 0.716      0.145         0.661  0.238    0.775   0.186          0.364     0.055  768  4513   394  15232
+3        Random Forest (200 arb.)      0.736                 0.712      0.134         0.684  0.224    0.789   0.193          0.366     0.683  795  5151   367  14594

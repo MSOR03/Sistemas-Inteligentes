@@ -1,0 +1,22 @@
+|--- clase_CHOQUE <= 0.50
+|   |--- clase_VOLCAMIENTO <= 0.50
+|   |   |--- n_vehiculos <= 1.50
+|   |   |   |--- class: 1
+|   |   |--- n_vehiculos >  1.50
+|   |   |   |--- class: 1
+|   |--- clase_VOLCAMIENTO >  0.50
+|   |   |--- hay_moto <= 0.50
+|   |   |   |--- class: 1
+|   |   |--- hay_moto >  0.50
+|   |   |   |--- class: 1
+|--- clase_CHOQUE >  0.50
+|   |--- hay_moto <= 0.50
+|   |   |--- hay_bicicleta <= 0.50
+|   |   |   |--- class: 0
+|   |   |--- hay_bicicleta >  0.50
+|   |   |   |--- class: 1
+|   |--- hay_moto >  0.50
+|   |   |--- hay_bicicleta <= 0.50
+|   |   |   |--- class: 1
+|   |   |--- hay_bicicleta >  0.50
+|   |   |   |--- class: 1

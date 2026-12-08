@@ -1,0 +1,583 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% es-noshorthands evita que babel active < > " (rompen TikZ y otros paquetes)
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\graphicspath{{figuras/}}
+% Rotulo en espanol para las palabras clave (IEEEtran usa "Index Terms")
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+
+\begin{document}
+
+\title{¿Qué vuelve fatal un siniestro vial en Bogotá? Comparación de K-Means,
+Árbol de Decisión y Random Forest con datos 2022--2026}
+
+% Autores con la misma afiliacion: un unico bloque (formato IEEEtran)
+\author{\IEEEauthorblockN{Daniel Esteban López Guaca, Juan José Martín y Maicol Sebastián Olarte Ramírez}
+\IEEEauthorblockA{\textit{Departamento de Ingeniería de Sistemas e Industrial, Facultad de Ingeniería}\\
+\textit{Universidad Nacional de Colombia}\\
+Bogotá, Colombia}}
+
+% Resumen y palabras clave a una sola columna (ancho completo), debajo de
+% autores y afiliacion; el resto del articulo sigue a doble columna.
+% \IEEEaftertitletext debe ir ANTES de \maketitle.
+\IEEEaftertitletext{%
+\vspace{-0.5\baselineskip}%
+\noindent\begin{minipage}{\textwidth}
+\small\setlength{\parindent}{0pt}%
+\textbf{\textit{Resumen}---}Se analizan los 59\,782 siniestros viales con víctimas ocurridos en Bogotá
+entre el 1 de enero de 2022 y el 1 de diciembre de 2026 (fecha de corte de la
+fuente), registrados por la Secretaría Distrital de Movilidad, de los cuales 2\,833 (4,7\,\%) fueron fatales. Se
+buscó responder dónde y bajo qué condiciones un siniestro con víctimas termina
+en muerte, aplicando tres técnicas de aprendizaje maquinal: K-Means
+(agrupación) sobre la ubicación, y Árbol de Decisión y Random Forest
+(clasificación) para predecir si el siniestro será fatal. Con validación
+temporal (entrenamiento 2022--2024, prueba 2025--2026), el Random Forest
+obtiene un AUC-ROC de 0,789 y el árbol de decisión 0,775; ambos concentran el
+36\,\% de los siniestros fatales en el 10\,\% de los casos que señalan como de
+mayor riesgo, 3,6 veces más que al azar. Evaluados solo en 2025, el último año
+completo, los resultados se mantienen (AUC 0,792 y 0,773). Los factores más asociados a la
+letalidad son la presencia de un vehículo pesado (16,7\,\% de letalidad frente
+a 4,0\,\%), la madrugada (13,4\,\% a las 2\,a.\,m. frente a 3,1\,\% a las
+7\,a.\,m.) y la presencia de peatones (8,2\,\% frente a 3,7\,\%). K-Means
+identifica seis zonas; la del sur (Rafael Uribe Uribe y Usme) tiene una
+letalidad de 6,1\,\%, 1,8 veces la de la zona de Chapinero.\par
+\vspace{0.5\baselineskip}
+\textbf{\textit{Palabras clave}---}siniestralidad vial, letalidad, K-Means, árbol de decisión, Random Forest,
+Bogotá.
+\end{minipage}\par\vspace{1.2\baselineskip}}
+
+\maketitle
+
+%=====================================================================
+\section{Introducción}
+%=====================================================================
+Los siniestros viales causan cerca de 1,19 millones de muertes al año en el
+mundo \cite{who2023}. En Bogotá, entre 2022 y 2026 se registraron casi 60\,000
+siniestros con víctimas y más de 2\,800 de ellos dejaron al menos un muerto.
+Para salvar vidas no basta con saber dónde ocurren más siniestros: hay que
+entender \emph{qué distingue a los fatales de los que solo dejan heridos}.
+
+Este trabajo aplica tres técnicas de aprendizaje maquinal a los datos abiertos
+más recientes de la Secretaría Distrital de Movilidad (SDM) \cite{sdm} para
+responder cuatro preguntas:
+\begin{enumerate}
+\item ¿En qué zonas de la ciudad es más probable que un siniestro con víctimas
+sea fatal? (\textbf{K-Means}, agrupación).
+\item ¿Qué reglas sencillas separan los siniestros fatales de los no fatales?
+(\textbf{Árbol de Decisión}, clasificación).
+\item ¿Qué factores pesan más y qué tan bien se puede anticipar la letalidad?
+(\textbf{Random Forest}, clasificación).
+\item ¿Qué ventajas y limitaciones tiene cada técnica para este problema?
+\end{enumerate}
+
+%=====================================================================
+\section{Conjunto de datos}
+%=====================================================================
+\subsection{Fuente y alcance}
+Se usó la base \emph{Siniestralidad\_BD} de la SDM \cite{sdm}, publicada como
+servicio ArcGIS, con tres tablas unidas por el número de formulario del informe
+policial: \texttt{ACCIDENTE} (un registro por siniestro),
+\texttt{VM\_ACC\_VEHICULO} (vehículos involucrados) y
+\texttt{VM\_ACC\_ACTOR\_VIAL} (personas involucradas).
+
+Se tomaron los registros más recientes: siniestros con \textbf{fecha de
+ocurrencia entre el 1 de enero de 2022 y el 1 de diciembre de 2026}, que era la
+fecha de corte de la fuente al consultarla el 6 de diciembre de 2026. Los
+últimos meses están incompletos porque la fuente aún carga reportes recientes:
+noviembre de 2026 tiene 278 siniestros con víctimas, frente a 919 en noviembre
+de 2025 (y diciembre de 2026, uno solo). En ese periodo, los siniestros ``solo daños'' casi
+desaparecen del registro a partir de 2023 (de $\approx$12\,500 en 2022 a
+$\approx$1\,100 en 2023), lo que indica un cambio en el procedimiento de
+reporte. Por eso el estudio se restringe a los siniestros \textbf{con
+víctimas}, que sí se registran de forma consistente: \textbf{59\,782
+siniestros}, con 103\,218 vehículos y 144\,518 personas asociadas.
+
+\subsection{Variable objetivo y variables de entrada}
+La variable objetivo es \textbf{fatal} $=1$ si el siniestro dejó al menos un
+muerto (2\,833 casos; 4,7\,\%) y $0$ si solo dejó heridos. Las variables de
+entrada, construidas como se explica en la Sección~\ref{sec:prep}, son:
+\begin{itemize}
+\item \textbf{Tiempo:} hora, día de la semana, fin de semana, noche (19--5\,h).
+\item \textbf{Lugar:} localidad, vía principal (sí/no) y zona K-Means.
+\item \textbf{Tipo de siniestro:} choque, atropello, volcamiento, caída de
+ocupante, otro.
+\item \textbf{Vehículos:} número de vehículos y presencia de motocicleta,
+bicicleta, transporte público o vehículo pesado (camión, tractocamión,
+volqueta).
+\item \textbf{Personas:} presencia de peatón, de adulto mayor (60+ años) y de
+menor de edad.
+\end{itemize}
+Para evitar fuga de información, de las personas solo se usó su condición
+(peatón, conductor, etc.) y su edad, nunca su estado final (herido o muerto).
+
+\subsection{Preprocesamiento e integración de las tablas}\label{sec:prep}
+Las tres tablas tienen granularidades distintas: 59\,782 siniestros, 103\,218
+vehículos y 144\,518 personas (en promedio 1,73 vehículos y 2,42 personas por
+siniestro). Para que cada siniestro sea \emph{un único registro} se siguieron
+cuatro pasos:
+\begin{enumerate}
+\item \textbf{Unión por formulario.} De las tablas de vehículos y personas se
+conservaron solo las filas cuyo \texttt{FORMULARIO} corresponde a uno de los
+siniestros del estudio. No hubo formularios repetidos en la tabla de
+siniestros, y el 100\,\% de ellos tiene al menos un vehículo y una persona
+asociados.
+\item \textbf{Agregación por siniestro.} Las filas de vehículos y personas se
+agruparon por formulario y se resumieron en indicadores binarios (p.\,ej.,
+\emph{hay\_moto}~$=1$ si al menos un vehículo del siniestro es motocicleta;
+\emph{hay\_adulto\_mayor}~$=1$ si alguna persona tiene 60 años o más) y en un
+conteo (número de vehículos). Luego se unieron a la tabla de siniestros
+(\emph{left join}), lo que da una fila por siniestro.
+\item \textbf{Valores faltantes.} No se eliminó ningún siniestro. La
+localidad faltante (1 caso) se codificó como ``sin dato''. Se consideró vía
+principal cuando el campo \texttt{MVINOMBRE} trae el nombre de una vía de la
+malla vial; sus 2\,679 vacíos (4,5\,\%) se trataron igual que el código
+\texttt{SIN\_NMG}, es decir, como vía no principal. La clase faltante (189
+vehículos), la edad faltante (5\,675 personas) y la condición faltante (11)
+simplemente no activan ningún indicador. Las coordenadas, la fecha y la hora
+no tienen faltantes.
+\item \textbf{Transformación.} La hora se dejó como entero (0--23) y se
+derivó la bandera \emph{noche}; el día se codificó de 0 a 6 junto con la
+bandera \emph{fin de semana}. Las variables categóricas nominales (clase de
+siniestro, 6 valores; localidad, 20 en entrenamiento; zona K-Means, 6) se
+transformaron con codificación \emph{one-hot}, y las columnas de prueba se
+alinearon con las de entrenamiento (una categoría no vista queda en ceros).
+Resultado: 13 variables numéricas o binarias $+$ 32 columnas \emph{one-hot}
+$=$ \textbf{45 variables}. No se escalaron porque los árboles no dependen de
+la escala.
+\end{enumerate}
+
+\subsection{Análisis exploratorio}
+La Tabla~\ref{tab:factores} muestra la letalidad (porcentaje de siniestros
+fatales) según cada factor. El más fuerte es el \textbf{vehículo pesado}: está
+en solo el 5,9\,\% de los siniestros, pero cuando aparece la letalidad se
+multiplica por 4,2. Le siguen la presencia de peatones ($\times$2,2) y la noche
+($\times$1,8). Por tipo de siniestro, los más letales son el volcamiento
+(10,9\,\%) y el atropello (8,4\,\%), frente al choque (3,7\,\%). Un hallazgo
+contraintuitivo es que la motocicleta, aunque está en el 65\,\% de los
+siniestros con víctimas, casi no cambia la letalidad ($\times$1,1): las motos
+explican \emph{muchos heridos}, no una mayor proporción de muertos.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Letalidad según la presencia de cada factor (2022--2026)}
+\label{tab:factores}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Factor & \% casos & Letal. sí & Letal. no & Razón\\
+\midrule
+Vehículo pesado     & 5,9  & 16,7\,\% & 4,0\,\% & 4,19\\
+Peatón              & 23,0 & 8,2\,\%  & 3,7\,\% & 2,22\\
+Noche (19--5\,h)    & 32,1 & 6,9\,\%  & 3,7\,\% & 1,85\\
+Adulto mayor (60+)  & 20,9 & 6,6\,\%  & 4,3\,\% & 1,55\\
+Vía principal       & 45,7 & 5,4\,\%  & 4,1\,\% & 1,31\\
+Motocicleta         & 64,6 & 4,9\,\%  & 4,4\,\% & 1,13\\
+Bicicleta           & 15,6 & 4,2\,\%  & 4,8\,\% & 0,86\\
+Menor de edad       & 10,1 & 2,7\,\%  & 5,0\,\% & 0,54\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_letalidad_hora}
+\caption{Porcentaje de siniestros con víctimas que son fatales, por hora.
+La madrugada es mucho más letal que el día.}
+\label{fig:hora}
+\end{figure}
+
+La Fig.~\ref{fig:hora} muestra el efecto de la hora: entre las 0 y las 5\,h
+ocurre el 11,4\,\% de los siniestros con víctimas, pero el 22,3\,\% de los
+fatales. A las 2\,a.\,m. la letalidad llega a 13,4\,\%, cuatro veces la de las
+7\,a.\,m. (3,1\,\%).
+
+%=====================================================================
+\section{Metodología}
+%=====================================================================
+El análisis se hizo en Python con \texttt{pandas} y \texttt{scikit-learn}
+\cite{sklearn}, con semilla fija (42) para que sea reproducible.
+
+\subsection{Validación temporal y métricas}
+Los modelos se entrenan con 2022--2024 (38\,875 siniestros, 1\,671 fatales) y
+se evalúan con 2025--2026 (20\,907 siniestros, 1\,162 fatales): se aprende del
+pasado y se predice el periodo siguiente. Los hiperparámetros se eligieron
+entrenando con 2022--2023 y validando con 2024, sin tocar el conjunto de
+prueba. Como 2026 está incompleto, los resultados de prueba se reportan
+también por separado para 2025 (año completo) y 2026.
+
+Como solo el 5,6\,\% de los casos de prueba es fatal, la \emph{exactitud
+engaña}: un modelo que siempre responde ``solo heridos'' acierta el 94,4\,\%
+sin detectar ninguna muerte. Por eso se usan: sensibilidad (fracción de
+fatales detectados), precisión, F1, exactitud balanceada, AUC-ROC, AUC-PR
+(cuya línea base es 0,056) y \textbf{captura en el 10\,\% superior}: qué
+porcentaje de los siniestros fatales queda entre el 10\,\% de casos que el
+modelo considera más riesgosos (al azar sería 10\,\%). Los clasificadores usan
+\texttt{class\_weight="balanced"} para dar más peso a la clase minoritaria.
+
+\subsection{Técnica 1: K-Means}
+K-Means \cite{lloyd} agrupa los datos en $k$ grupos minimizando la inercia, es
+decir, la suma de distancias al cuadrado de cada punto al centroide de su
+grupo:
+\begin{equation}
+J=\sum_{j=1}^{k}\sum_{x_i\in C_j}\lVert x_i-\mu_j\rVert^2 .
+\end{equation}
+Se aplicó a la latitud y longitud (en grados) de los siniestros de
+entrenamiento, probando $k$ de 2 a 15 (Fig.~\ref{fig:codo}). No se escalaron
+porque a la latitud de Bogotá un grado de latitud y uno de longitud miden casi
+lo mismo ($\approx$111\,km).
+
+El coeficiente de silueta \cite{silhouette} es máximo en $k=2$ (0,460), pero
+esa partición solo separa el norte del sur, porque la ciudad es alargada en
+ese sentido. La silueta mide qué tan separados están los grupos en el espacio,
+no si son útiles para el análisis. Por eso se añadió un segundo criterio,
+calculado solo con datos de entrenamiento: la \emph{razón de letalidad} entre
+la zona más letal y la menos letal (Tabla~\ref{tab:k}). Con $k=2$ y $k=3$ se
+obtienen macrorregiones (norte/sur; norte/suroccidente/centro-sur) de
+letalidad casi igual (razón $\leq$1,25), que no sirven para focalizar; con
+$k=4$ y $5$ la razón apenas llega a 1,32. Con \textbf{$\mathbf{k=6}$} la razón
+salta a 1,77, porque el sur (Rafael Uribe Uribe y Usme) aparece como zona
+propia; además, su silueta (0,401) es la más alta entre $k\geq4$ y coincide
+con el codo de la inercia. A partir de $k=7$ la silueta baja ($\leq$0,388)
+y la razón crece poco hasta $k=9$ ($\leq$1,80); solo aumenta más con zonas
+cada vez más pequeñas (la menor pasa de 4\,385 siniestros con $k=6$ a menos de
+1\,800 desde $k=10$), cuyas tasas son menos estables. Seis zonas, de unas
+tres localidades cada una, son además una escala manejable para priorizar
+intervenciones. Luego se calculó la letalidad y el perfil de cada zona.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Criterios para elegir $k$ (datos de entrenamiento 2022--2024)}
+\label{tab:k}
+\begin{tabular}{@{}crrrr@{}}
+\toprule
+$k$ & Silueta & Letalidad mín.--máx. & Razón & Zona menor\\
+\midrule
+2 & \textbf{0,460} & 3,8--4,6\,\% & 1,19 & 14\,542\\
+3 & 0,411 & 3,8--4,7\,\% & 1,25 & 12\,064\\
+4 & 0,397 & 3,8--5,1\,\% & 1,32 & 8\,363\\
+5 & 0,400 & 3,9--5,1\,\% & 1,31 & 5\,887\\
+\textbf{6} & \textbf{0,401} & 3,1--5,5\,\% & \textbf{1,77} & 4\,385\\
+7 & 0,385 & 3,1--5,5\,\% & 1,78 & 2\,825\\
+8 & 0,385 & 3,3--5,6\,\% & 1,72 & 2\,767\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_codo_silueta}
+\caption{Selección de $k$: inercia (izq.) y silueta (der.). La línea punteada
+marca $k=6$.}
+\label{fig:codo}
+\end{figure}
+
+\subsection{Técnica 2: Árbol de Decisión}
+Un árbol de decisión (CART \cite{cart}) divide los datos con preguntas del
+tipo ``¿variable $\leq$ umbral?'', eligiendo en cada nodo la que más reduce la
+impureza de Gini, $G=1-\sum_c p_c^2$. En validación, el AUC sube de 0,686
+(profundidad 2) a 0,772 (profundidad 6) y luego se estanca, así que se usó
+\textbf{profundidad 6}. También se reporta un árbol de profundidad 3, menos
+preciso pero fácil de leer. Cada hoja exige al menos 100 siniestros.
+
+\subsection{Técnica 3: Random Forest}
+Random Forest \cite{breiman} entrena muchos árboles, cada uno con una muestra
+aleatoria de los datos y un subconjunto aleatorio de variables en cada nodo, y
+promedia sus votos; así reduce la varianza de un árbol individual. Se usaron
+200 árboles con al menos 20 siniestros por hoja; la profundidad máxima
+(\textbf{10}) se eligió en validación entre 6, 10, 14 y 20. La importancia de
+cada variable se mide como la reducción total de impureza que produce.
+
+%=====================================================================
+\section{Resultados}
+%=====================================================================
+\subsection{K-Means: zonas de mayor letalidad}
+La Tabla~\ref{tab:zonas} y la Fig.~\ref{fig:mapa} muestran las seis zonas,
+numeradas de la más letal a la menos letal. La \textbf{Zona~1} (Rafael Uribe
+Uribe, Usme, sur) tiene la mayor letalidad, 6,1\,\%, y también la mayor
+proporción de siniestros con peatones (31\,\%). La \textbf{Zona~2}
+(Engativá, Fontibón, occidente) es la segunda (5,0\,\%) y la de más
+vehículos pesados (9,2\,\%), coherente con los corredores de carga del
+occidente. La \textbf{Zona~6} (Chapinero, Barrios Unidos) es la menos letal
+(3,4\,\%). Así, un siniestro con víctimas en el sur tiene 1,8 veces más
+probabilidad de ser fatal que uno en Chapinero.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Perfil de las zonas encontradas por K-Means ($k=6$)}
+\label{tab:zonas}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}clrrrr@{}}
+\toprule
+Zona & Localidades principales & Siniestros & Letal. & \% peatón & \% pesado\\
+\midrule
+1 & R. Uribe Uribe, Usme   & 9\,153  & 6,1\,\% & 31,0 & 5,5\\
+2 & Engativá, Fontibón     & 9\,447  & 5,0\,\% & 18,6 & 9,2\\
+3 & Suba, Usaquén          & 7\,251  & 4,8\,\% & 22,2 & 4,6\\
+4 & P. Aranda, Mártires    & 13\,260 & 4,6\,\% & 22,1 & 5,0\\
+5 & Kennedy, Bosa          & 13\,893 & 4,5\,\% & 24,2 & 6,3\\
+6 & B. Unidos, Chapinero   & 6\,778  & 3,4\,\% & 18,6 & 3,8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig3_mapa_zonas}
+\caption{Siniestros con víctimas 2022--2026 (muestra de 30\,000) coloreados
+según la letalidad de su zona K-Means. Cada etiqueta está en el centroide.}
+\label{fig:mapa}
+\end{figure}
+
+\subsection{Árbol de Decisión: reglas de riesgo}
+El árbol de profundidad 3 se resume en la Fig.~\ref{fig:arbol}, con la
+letalidad real de cada hoja en el periodo de prueba. Su primera pregunta es
+si hay un vehículo pesado, lo que confirma el análisis exploratorio:
+\begin{itemize}
+\item Vehículo pesado en un siniestro que \textbf{no es choque} (p.\,ej.,
+atropello por camión): \textbf{37,6\,\%} de letalidad.
+\item Vehículo pesado en un choque: 16,2\,\%.
+\item Sin pesado, \textbf{un solo vehículo} (típicamente un atropello o un
+volcamiento): 9,9\,\%; si es caída de ocupante, solo 0,7\,\%.
+\item Sin pesado, dos o más vehículos: 6,6\,\% si hay transporte público y
+2,1\,\% si no. Este último grupo reúne el 52\,\% de los casos.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize,
+  q/.style={draw, rounded corners, fill=gray!10, align=center, inner sep=2.5pt},
+  alto/.style={draw, rounded corners, fill=blue!25, align=center, inner sep=2.5pt},
+  medio/.style={draw, rounded corners, fill=blue!10, align=center, inner sep=2.5pt},
+  bajo/.style={draw, rounded corners, fill=white, align=center, inner sep=2.5pt},
+  e/.style={-{Stealth[length=3.5pt]}},
+  lab/.style={font=\tiny, fill=white, inner sep=1pt}]
+\node[q] (r) at (0,0) {¿Hay vehículo pesado?};
+\node[q] (c) at (2.6,-1.0) {¿Es choque?};
+\node[q] (n) at (-1.9,-1.0) {¿Un solo vehículo?};
+\node[alto]  (c1) at (1.85,-2.15) {\textbf{37,6\,\%}\\(0,8\,\% casos)};
+\node[medio] (c2) at (3.45,-2.15) {\textbf{16,2\,\%}\\(5,4\,\%)};
+\node[q] (n1) at (-3.0,-2.15) {¿Caída de\\ocupante?};
+\node[q] (n2) at (-0.6,-2.15) {¿Hay transp.\\público?};
+\node[medio] (a1) at (-3.75,-3.4) {\textbf{9,9\,\%}\\(26,8\,\%)};
+\node[bajo]  (a2) at (-2.35,-3.4) {\textbf{0,7\,\%}\\(5,8\,\%)};
+\node[bajo]  (b1) at (-1.25,-3.4) {\textbf{2,1\,\%}\\(52,4\,\%)};
+\node[medio] (b2) at (0.15,-3.4) {\textbf{6,6\,\%}\\(8,8\,\%)};
+\draw[e] (r) -- node[lab]{Sí} (c);
+\draw[e] (r) -- node[lab]{No} (n);
+\draw[e] (c) -- node[lab]{No} (c1);
+\draw[e] (c) -- node[lab]{Sí} (c2);
+\draw[e] (n) -- node[lab]{Sí} (n1);
+\draw[e] (n) -- node[lab]{No} (n2);
+\draw[e] (n1) -- node[lab]{No} (a1);
+\draw[e] (n1) -- node[lab]{Sí} (a2);
+\draw[e] (n2) -- node[lab]{No} (b1);
+\draw[e] (n2) -- node[lab]{Sí} (b2);
+\end{tikzpicture}}
+\caption{Árbol de decisión de profundidad 3. Cada hoja muestra la letalidad
+real en 2025--2026 y la fracción de siniestros que cae en ella (letalidad
+promedio: 5,6\,\%).}
+\label{fig:arbol}
+\end{figure}
+
+\subsection{Random Forest: importancia de variables}
+Según el Random Forest (Fig.~\ref{fig:imp}), las variables más importantes son
+la presencia de vehículo pesado (19,9\,\%), el número de vehículos (12,8\,\%),
+la hora (9,5\,\%), el atropello (7,4\,\%), la noche (6,3\,\%) y la presencia
+de peatones (5,9\,\%). Coinciden con las reglas del árbol y con el análisis
+exploratorio, y agregan la hora como un factor clave que el árbol pequeño no
+alcanzaba a usar.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig5_importancia_rf}
+\caption{Las 10 variables más importantes según el Random Forest.}
+\label{fig:imp}
+\end{figure}
+
+\subsection{Comparación de los clasificadores}
+La Tabla~\ref{tab:comp} y la Fig.~\ref{fig:roc} resumen el desempeño en
+2025--2026. Los dos modelos finales quedan muy cerca. El \textbf{Random
+Forest} ordena un poco mejor el riesgo (AUC-ROC 0,789 frente a 0,775; AUC-PR
+0,193 frente a 0,186) y detecta más muertes (sensibilidad 0,684). El
+\textbf{árbol de profundidad 6} logra un F1 algo mayor (0,238) porque genera
+menos falsas alarmas. Ambos concentran cerca del 36\,\% de los siniestros
+fatales en el 10\,\% de casos de mayor riesgo, 3,6 veces más que al azar. El
+árbol de profundidad 3 es el más fácil de leer y el que más muertes detecta
+(sensibilidad 0,795), pero a costa de muchas más falsas alarmas.
+
+La precisión es baja en todos los modelos (10--15\,\%): de cada siete casos
+marcados como de riesgo, aproximadamente uno es fatal. Aun así, es 2,6 veces
+la tasa base (5,6\,\%). Esto refleja que con la información disponible en el
+reporte (sin velocidad, uso de casco o tipo de impacto) la muerte no puede
+predecirse con certeza, pero sí se puede \emph{priorizar}.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Desempeño en prueba (2025--2026; 20\,907 siniestros, 1\,162 fatales)}
+\label{tab:comp}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Modelo & Exac. & Ex.\,bal. & Sens. & Prec. & F1 & AUC & Top\,10\%\\
+\midrule
+Línea base      & 0,944 & 0,500 & 0,000 & --    & --    & 0,500 & 10,0\,\%\\
+Árbol (prof. 3) & 0,614 & 0,699 & \textbf{0,795} & 0,106 & 0,186 & 0,733 & 28,7\,\%\\
+Árbol (prof. 6) & \textbf{0,765} & \textbf{0,716} & 0,661 & \textbf{0,145} & \textbf{0,238} & 0,775 & 36,4\,\%\\
+Random Forest   & 0,736 & 0,712 & 0,684 & 0,134 & 0,224 & \textbf{0,789} & \textbf{36,6\,\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustez: evaluación por año de prueba}
+La Tabla~\ref{tab:anio} separa la prueba en 2025 (11\,599 siniestros, 587
+fatales, letalidad 5,1\,\%) y 2026 (9\,308 siniestros, 575 fatales, 6,2\,\%).
+El AUC-ROC, que no depende de la proporción de fatales, es prácticamente igual
+en ambos años, y el orden de los modelos se mantiene: el Random Forest es el
+mejor en 2025 (0,792). El AUC-PR y la captura son algo mayores en 2026 porque
+allí la letalidad de base es más alta, lo que es coherente con una carga
+incompleta de los reportes recientes. Así, la conclusión no depende de los
+datos parciales de 2026, y las cifras de 2025 son la referencia más
+conservadora.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Desempeño por año de prueba (2025 completo; 2026 parcial)}
+\label{tab:anio}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{AUC-ROC} & \multicolumn{2}{c}{AUC-PR} & \multicolumn{2}{c}{Top 10\,\%}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Modelo & 2025 & 2026 & 2025 & 2026 & 2025 & 2026\\
+\midrule
+Línea base      & 0,500 & 0,500 & 0,051 & 0,062 & 10,0\,\% & 10,0\,\%\\
+Árbol (prof. 3) & 0,731 & 0,735 & 0,115 & 0,154 & 25,2\,\% & 28,7\,\%\\
+Árbol (prof. 6) & 0,773 & 0,777 & 0,166 & 0,208 & 34,1\,\% & 37,7\,\%\\
+Random Forest   & \textbf{0,792} & \textbf{0,786} & \textbf{0,180} & \textbf{0,209} & \textbf{36,6\,\%} & 37,0\,\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig6_roc}
+\caption{Curvas ROC en el periodo de prueba (2025--2026).}
+\label{fig:roc}
+\end{figure}
+
+%=====================================================================
+\section{Discusión: comparación de las tres técnicas}
+%=====================================================================
+La Tabla~\ref{tab:tecnicas} compara las tres técnicas. No compiten entre sí:
+cada una responde una pregunta distinta.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Comparación cualitativa de las tres técnicas}
+\label{tab:tecnicas}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{1.45cm}p{1.95cm}p{1.95cm}p{1.95cm}@{}}
+\toprule
+ & K-Means & Árbol de decisión & Random Forest\\
+\midrule
+Tipo & No supervisado & Supervisado & Supervisado (conjunto)\\
+Pregunta & ¿Dónde son más letales? & ¿Qué reglas separan los fatales? & ¿Qué pesa más? ¿Qué tan bien se anticipa?\\
+Resultado & 6 zonas; silueta 0,40; letalidad 3,4--6,1\,\% & AUC 0,775; F1 0,238 & AUC 0,789; F1 0,224\\
+Interpretación & Alta (mapa) & Muy alta (reglas) & Media (importancias)\\
+Entrenamiento & 1,1\,s & 0,06\,s & 0,7\,s\\
+Limitación & Exige elegir $k$; zonas ``redondas'' & Inestable; profundo se vuelve ilegible & Caja negra; más costoso\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{K-Means} aporta la dimensión espacial sin necesitar etiquetas y se
+explica con un mapa: señala el sur y el occidente como prioridad. Su silueta
+es moderada (0,40) porque los siniestros cubren la ciudad de forma continua;
+las zonas son una partición útil, no grupos naturales.
+
+El \textbf{Árbol de Decisión} produce el conocimiento más fácil de comunicar:
+pocas reglas que cualquier funcionario puede aplicar (``vehículo pesado'',
+``un solo vehículo'', ``transporte público''). Con profundidad 6 queda casi a
+la par del bosque.
+
+El \textbf{Random Forest} da la mejor capacidad de ordenar casos por riesgo y
+un ranking de importancias que confirma las reglas del árbol y agrega el
+efecto de la hora. A cambio, no se puede leer como un conjunto de reglas.
+
+Las técnicas se complementan: la zona K-Means se usó como variable de los
+clasificadores. Su importancia resultó baja (2,7\,\% sumando las seis zonas), lo que sugiere que la mayor
+letalidad del sur se explica sobre todo por \emph{quiénes} están involucrados
+(más peatones) y no por la ubicación en sí.
+
+\textbf{Limitaciones.} (i)~2026 está incompleto (noviembre tiene menos de
+un tercio de los registros de noviembre de 2025) y su letalidad (6,2\,\%) es
+mayor que la de años anteriores (4,2--5,1\,\%), posiblemente porque los
+reportes de heridos recientes aún se están cargando. La evaluación separada
+(Tabla~\ref{tab:anio}) muestra que esto no cambia las conclusiones.
+(ii)~El reporte no incluye velocidad, clima, uso de casco ni consumo de
+alcohol, factores conocidos de letalidad. (iii)~Los resultados muestran
+asociación, no causalidad.
+
+%=====================================================================
+\section{Conclusiones}
+%=====================================================================
+\begin{itemize}
+\item En Bogotá (2022--2026), lo que más vuelve fatal un siniestro con
+víctimas es la presencia de un \textbf{vehículo pesado} (letalidad 4,2 veces
+mayor), seguida de la \textbf{madrugada} (13,4\,\% a las 2\,a.\,m.) y de la
+presencia de \textbf{peatones} (2,2 veces). La motocicleta genera muchos
+heridos, pero casi no aumenta la proporción de muertes.
+\item K-Means identificó seis zonas: el sur (Rafael Uribe Uribe, Usme) es la
+más letal (6,1\,\%) y Chapinero la menos letal (3,4\,\%).
+\item Predecir la muerte es difícil con los datos del reporte (AUC
+$\approx$0,78--0,79), pero los modelos sí permiten \emph{priorizar}: el 10\,\%
+de casos de mayor riesgo concentra el 36\,\% de las muertes.
+\item Árbol y Random Forest rinden casi igual; el árbol es preferible para
+explicar y el bosque para ordenar el riesgo, y K-Means para decidir
+\emph{dónde} intervenir (control de carga pesada en el occidente, protección
+de peatones en el sur y control nocturno).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{who2023} World Health Organization, \emph{Global Status Report on
+Road Safety 2023}. Geneva: WHO, 2023.
+\bibitem{sdm} Secretaría Distrital de Movilidad de Bogotá,
+``Siniestralidad\_BD,'' Datos Abiertos SDM (ArcGIS Hub). [En línea].
+Disponible:
+\url{https://datos.movilidadbogota.gov.co/datasets/ea243e7de8e846c8bd27e47c08771d66}.
+Servicio ArcGIS REST \emph{AccidentalidadAnalisis}, capas 2
+(\texttt{ACCIDENTE}), 3 (\texttt{VM\_ACC\_ACTOR\_VIAL}) y 5
+(\texttt{VM\_ACC\_VEHICULO}):
+\url{https://sig.simur.gov.co/arcgis/rest/services/Accidentalidad/AccidentalidadAnalisis/FeatureServer}.
+Consultado: 6 dic. 2026; fecha de corte: 1 dic. 2026.
+\bibitem{sklearn} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning
+in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{lloyd} S. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE
+Trans. Inf. Theory}, vol. 28, no. 2, pp. 129--137, 1982.
+\bibitem{silhouette} P. J. Rousseeuw, ``Silhouettes: A graphical aid to the
+interpretation and validation of cluster analysis,'' \emph{J. Comput. Appl.
+Math.}, vol. 20, pp. 53--65, 1987.
+\bibitem{cart} L. Breiman, J. Friedman, R. Olshen y C. Stone,
+\emph{Classification and Regression Trees}. Belmont, CA: Wadsworth, 1984.
+\bibitem{breiman} L. Breiman, ``Random forests,'' \emph{Mach. Learn.},
+vol. 45, no. 1, pp. 5--32, 2001.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,5 @@
+{
+  "_nota": "Segundo de cada grabacion en que empieza el parrafo 2, 3, ... del bloque (medido sobre el audio). La animacion de ese bloque se re-renderiza con estos tiempos.",
+  "1a": {"archivo": "1A.mp4", "cortes": [34.9, 46.0]},
+  "1b": {"archivo": "1B.mp4", "cortes": [31.3, 67.9]}
+}

@@ -1,3 +1,5 @@
+% Formato oficial IEEE Conference (plantilla conference_101719.tex de IEEEtran):
+% un bloque por autor con nombre, afiliacion y correo; resumen en la primera columna.
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage[utf8]{inputenc}
@@ -14,28 +16,40 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \graphicspath{{figuras/}}
-% Rotulo en espanol para las palabras clave (IEEEtran usa "Index Terms")
+% Rotulos IEEE en espanol: "Palabras clave" y "Fig." (babel pondria "Figura")
 \renewcommand{\IEEEkeywordsname}{Palabras clave}
+\addto\captionsspanish{\renewcommand{\figurename}{Fig.}}
 
 \begin{document}
 
 \title{¿Qué vuelve fatal un siniestro vial en Bogotá? Comparación de K-Means,
 Árbol de Decisión y Random Forest con datos 2022--2026}
 
-% Autores con la misma afiliacion: un unico bloque (formato IEEEtran)
-\author{\IEEEauthorblockN{Daniel Esteban López Guaca, Juan José Martín y Maicol Sebastián Olarte Ramírez}
-\IEEEauthorblockA{\textit{Departamento de Ingeniería de Sistemas e Industrial, Facultad de Ingeniería}\\
+\author{\IEEEauthorblockN{Daniel Esteban López Guaca}
+\IEEEauthorblockA{\textit{Departamento de Ingeniería de}\\
+\textit{Sistemas e Industrial}\\
 \textit{Universidad Nacional de Colombia}\\
-Bogotá, Colombia}}
+Bogotá, Colombia\\
+dalopezgu@unal.edu.co}
+\and
+\IEEEauthorblockN{Juan José Martín}
+\IEEEauthorblockA{\textit{Departamento de Ingeniería de}\\
+\textit{Sistemas e Industrial}\\
+\textit{Universidad Nacional de Colombia}\\
+Bogotá, Colombia\\
+jmartinv@unal.edu.co}
+\and
+\IEEEauthorblockN{Maicol Sebastián Olarte Ramírez}
+\IEEEauthorblockA{\textit{Departamento de Ingeniería de}\\
+\textit{Sistemas e Industrial}\\
+\textit{Universidad Nacional de Colombia}\\
+Bogotá, Colombia\\
+molartera@unal.edu.co}}
 
-% Resumen y palabras clave a una sola columna (ancho completo), debajo de
-% autores y afiliacion; el resto del articulo sigue a doble columna.
-% \IEEEaftertitletext debe ir ANTES de \maketitle.
-\IEEEaftertitletext{%
-\vspace{-0.5\baselineskip}%
-\noindent\begin{minipage}{\textwidth}
-\small\setlength{\parindent}{0pt}%
-\textbf{\textit{Resumen}---}Se analizan los 59\,782 siniestros viales con víctimas ocurridos en Bogotá
+\maketitle
+
+\begin{abstract}
+Se analizan los 59\,782 siniestros viales con víctimas ocurridos en Bogotá
 entre el 1 de enero de 2022 y el 1 de diciembre de 2026 (fecha de corte de la
 fuente), registrados por la Secretaría Distrital de Movilidad, de los cuales 2\,833 (4,7\,\%) fueron fatales. Se
 buscó responder dónde y bajo qué condiciones un siniestro con víctimas termina
@@ -51,13 +65,13 @@ letalidad son la presencia de un vehículo pesado (16,7\,\% de letalidad frente
 a 4,0\,\%), la madrugada (13,4\,\% a las 2\,a.\,m. frente a 3,1\,\% a las
 7\,a.\,m.) y la presencia de peatones (8,2\,\% frente a 3,7\,\%). K-Means
 identifica seis zonas; la del sur (Rafael Uribe Uribe y Usme) tiene una
-letalidad de 6,1\,\%, 1,8 veces la de la zona de Chapinero.\par
-\vspace{0.5\baselineskip}
-\textbf{\textit{Palabras clave}---}siniestralidad vial, letalidad, K-Means, árbol de decisión, Random Forest,
-Bogotá.
-\end{minipage}\par\vspace{1.2\baselineskip}}
+letalidad de 6,1\,\%, 1,8 veces la de la zona de Chapinero.
+\end{abstract}
 
-\maketitle
+\begin{IEEEkeywords}
+siniestralidad vial, letalidad, K-Means, árbol de decisión, Random Forest,
+Bogotá.
+\end{IEEEkeywords}
 
 %=====================================================================
 \section{Introducción}
@@ -189,6 +203,11 @@ Menor de edad       & 10,1 & 2,7\,\%  & 5,0\,\% & 0,54\\
 \end{tabular}
 \end{table}
 
+La Fig.~\ref{fig:hora} muestra el efecto de la hora: entre las 0 y las 5\,h
+ocurre el 11,4\,\% de los siniestros con víctimas, pero el 22,3\,\% de los
+fatales. A las 2\,a.\,m. la letalidad llega a 13,4\,\%, cuatro veces la de las
+7\,a.\,m. (3,1\,\%).
+
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{fig1_letalidad_hora}
@@ -196,11 +215,6 @@ Menor de edad       & 10,1 & 2,7\,\%  & 5,0\,\% & 0,54\\
 La madrugada es mucho más letal que el día.}
 \label{fig:hora}
 \end{figure}
-
-La Fig.~\ref{fig:hora} muestra el efecto de la hora: entre las 0 y las 5\,h
-ocurre el 11,4\,\% de los siniestros con víctimas, pero el 22,3\,\% de los
-fatales. A las 2\,a.\,m. la letalidad llega a 13,4\,\%, cuatro veces la de las
-7\,a.\,m. (3,1\,\%).
 
 %=====================================================================
 \section{Metodología}
@@ -222,8 +236,10 @@ sin detectar ninguna muerte. Por eso se usan: sensibilidad (fracción de
 fatales detectados), precisión, F1, exactitud balanceada, AUC-ROC, AUC-PR
 (cuya línea base es 0,056) y \textbf{captura en el 10\,\% superior}: qué
 porcentaje de los siniestros fatales queda entre el 10\,\% de casos que el
-modelo considera más riesgosos (al azar sería 10\,\%). Los clasificadores usan
-\texttt{class\_weight="balanced"} para dar más peso a la clase minoritaria.
+modelo considera más riesgosos (al azar sería 10\,\%). Sensibilidad, precisión,
+F1 y exactitudes se calculan con umbral 0,5 sobre la probabilidad predicha. Los
+clasificadores usan \texttt{class\_weight="balanced"} para dar más peso a la
+clase minoritaria (cada fatal pesa $\approx$22 veces un no fatal).
 
 \subsection{Técnica 1: K-Means}
 K-Means \cite{lloyd} agrupa los datos en $k$ grupos minimizando la inercia, es
@@ -233,7 +249,9 @@ grupo:
 J=\sum_{j=1}^{k}\sum_{x_i\in C_j}\lVert x_i-\mu_j\rVert^2 .
 \end{equation}
 Se aplicó a la latitud y longitud (en grados) de los siniestros de
-entrenamiento, probando $k$ de 2 a 15 (Fig.~\ref{fig:codo}). No se escalaron
+entrenamiento, probando $k$ de 2 a 15 con 10 inicializaciones cada uno
+(Fig.~\ref{fig:codo}); la silueta se calculó sobre una muestra de 15\,000
+puntos. No se escalaron
 porque a la latitud de Bogotá un grado de latitud y uno de longitud miden casi
 lo mismo ($\approx$111\,km).
 
@@ -295,7 +313,8 @@ preciso pero fácil de leer. Cada hoja exige al menos 100 siniestros.
 Random Forest \cite{breiman} entrena muchos árboles, cada uno con una muestra
 aleatoria de los datos y un subconjunto aleatorio de variables en cada nodo, y
 promedia sus votos; así reduce la varianza de un árbol individual. Se usaron
-200 árboles con al menos 20 siniestros por hoja; la profundidad máxima
+200 árboles con al menos 20 siniestros por hoja y $\sqrt{45}\approx6$
+variables candidatas en cada nodo; la profundidad máxima
 (\textbf{10}) se eligió en validación entre 6, 10, 14 y 20. La importancia de
 cada variable se mide como la reducción total de impureza que produce.
 
@@ -316,7 +335,7 @@ probabilidad de ser fatal que uno en Chapinero.
 \begin{table}[!t]
 \centering
 \footnotesize
-\caption{Perfil de las zonas encontradas por K-Means ($k=6$)}
+\caption{Perfil de las zonas encontradas por K-Means ($k=6$), 2022--2026}
 \label{tab:zonas}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}clrrrr@{}}
@@ -389,7 +408,8 @@ volcamiento): 9,9\,\%; si es caída de ocupante, solo 0,7\,\%.
 \end{tikzpicture}}
 \caption{Árbol de decisión de profundidad 3. Cada hoja muestra la letalidad
 real en 2025--2026 y la fracción de siniestros que cae en ella (letalidad
-promedio: 5,6\,\%).}
+promedio: 5,6\,\%). En la rama del vehículo pesado, el tercer nivel (vía
+principal; bicicleta) no cambia la clase predicha y se muestra agrupado.}
 \label{fig:arbol}
 \end{figure}
 
@@ -420,8 +440,8 @@ fatales en el 10\,\% de casos de mayor riesgo, 3,6 veces más que al azar. El
 (sensibilidad 0,795), pero a costa de muchas más falsas alarmas.
 
 La precisión es baja en todos los modelos (10--15\,\%): de cada siete casos
-marcados como de riesgo, aproximadamente uno es fatal. Aun así, es 2,6 veces
-la tasa base (5,6\,\%). Esto refleja que con la información disponible en el
+marcados como de riesgo, aproximadamente uno es fatal. Aun así, es 2,4--2,6
+veces la tasa base (5,6\,\%). Esto refleja que con la información disponible en el
 reporte (sin velocidad, uso de casco o tipo de impacto) la muerte no puede
 predecirse con certeza, pero sí se puede \emph{priorizar}.
 

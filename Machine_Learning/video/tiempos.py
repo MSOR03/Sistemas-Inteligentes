@@ -87,6 +87,30 @@ def duraciones(ident, ppm=PPM):
     return [p["segundos"] for p in bloque(ident, ppm)["parrafos"]]
 
 
+CORTES = Path(__file__).resolve().parent / "face_voice" / "cortes.json"
+
+
+def grabacion(ident):
+    """Grabacion de camara+voz del bloque y duracion de cada parrafo en ella, o None.
+
+    face_voice/cortes.json dice en que segundo de la grabacion empieza cada parrafo;
+    el ultimo parrafo dura hasta el final del archivo."""
+    import json
+    import subprocess
+    if not CORTES.exists():
+        return None
+    info = json.loads(CORTES.read_text(encoding="utf-8")).get(ident)
+    if not info or not (CORTES.parent / info["archivo"]).exists():
+        return None
+    archivo = CORTES.parent / info["archivo"]
+    total = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                  "-of", "csv=p=0", str(archivo)],
+                                 capture_output=True, text=True, check=True).stdout)
+    marcas = [0.0, *info["cortes"], total]
+    assert len(marcas) - 1 == len(bloque(ident)["parrafos"]), ident
+    return archivo, [b - a for a, b in zip(marcas, marcas[1:])]
+
+
 if __name__ == "__main__":
     ppm = int(sys.argv[sys.argv.index("--ppm") + 1]) if "--ppm" in sys.argv else PPM
     total = 0

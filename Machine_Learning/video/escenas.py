@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from manim import *
 
-from tiempos import duraciones
+from tiempos import duraciones, grabacion
 
 D = json.loads((Path(__file__).resolve().parent / "datos_video.json").read_text())
 for _k in ("auc_val_arbol", "auc_val_rf"):          # JSON guarda las claves como texto
@@ -127,7 +127,8 @@ class Bloque(Scene):
     ID, TEMA = "", ""
 
     def construct(self):
-        self.dur = duraciones(self.ID)
+        grab = grabacion(self.ID) if os.environ.get("VIDEO_GRABACION") else None
+        self.dur = grab[1] if grab else duraciones(self.ID)
         momentos = self.momentos()
         assert len(momentos) == len(self.dur), (self.ID, len(momentos), len(self.dur))
         self.encabezado()
